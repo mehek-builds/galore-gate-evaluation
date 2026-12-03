@@ -1,0 +1,9 @@
+node_modules/
+.gate-evaluation/
+evaluation-results/
+*.sqlite
+*.sqlite-*
+*.next
+.env
+.env.*
+regression-*.json

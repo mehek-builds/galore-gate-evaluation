@@ -1,0 +1,38 @@
+{
+  "name": "galore-gate-evaluation",
+  "version": "0.1.0-eval.1",
+  "description": "Public local evaluation of the Galore Gate runtime, MCP integration contract and synthetic conformance evidence.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "private": true,
+  "bin": {
+    "galore-gate-evaluation": "dist/evaluation/cli.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "start": "node dist/evaluation/cli.js serve",
+    "evaluate": "node dist/evaluation/cli.js verify",
+    "agent": "node dist/evaluation/cli.js agent",
+    "member": "node dist/evaluation/cli.js member",
+    "example": "node dist/evaluation/cli.js example",
+    "draft": "node dist/evaluation/cli.js draft",
+    "submit": "node dist/evaluation/cli.js submit",
+    "contract": "node dist/evaluation/cli.js contract"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "ajv": "8.20.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^4.0.0"
+  }
+}

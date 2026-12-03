@@ -1,0 +1,2882 @@
+{
+  "version": "0.1.0-eval.1",
+  "observedAt": "2026-12-03T22:13:48.383Z",
+  "environment": "local-simulation",
+  "methodology": "Actual Gate, SQLite store, Runner and MCP HTTP handlers. Official MCP SDK client. Synthetic member and agent actors, scripted quotes and an in-process broker. No real account or broker requests.",
+  "passed": 26,
+  "failed": 0,
+  "limitations": [
+    "The automated harness controls both synthetic roles; it does not demonstrate real human attention.",
+    "Simulated fills and controlled restart recovery do not prove live broker compatibility, crash-proof storage, liquidity, production reliability or regulatory compliance.",
+    "The fixture simulator snapshot is not an external broker record."
+  ],
+  "results": [
+    {
+      "name": "Missing bearer credentials are refused",
+      "passed": true,
+      "transcript": []
+    },
+    {
+      "name": "Forged member headers cannot authorize a request",
+      "passed": true,
+      "transcript": []
+    },
+    {
+      "name": "Member signatures are bound to the exact request body",
+      "passed": true,
+      "transcript": []
+    },
+    {
+      "name": "Duplicate JSON keys and JSON-RPC batches are refused",
+      "passed": true,
+      "transcript": []
+    },
+    {
+      "name": "Broker connection routes are unavailable in the evaluation package",
+      "passed": true,
+      "transcript": []
+    },
+    {
+      "name": "Unsigned entry never reaches the simulator",
+      "passed": true,
+      "transcript": [
+        {
+          "label": "unsigned draft",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Pending member signature.\n\n{\n  \"mandateId\": \"gate_1qA3MupMGEh_\",\n  \"cardHash\": \"b7abb3c7d841367a97bceaec63ad8f1a9ebee9a904a3aca041c72ca33f094fa9\",\n  \"card\": {\n    \"agents\": [\n      \"key_h3f-XnAV_zCs\"\n    ],\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"maxQty\": 10,\n    \"maxOrderUsd\": 1000,\n    \"maxExposureUsd\": 2000,\n    \"maxRiskUsd\": 30,\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxPriceDeviationPct\": 1,\n    \"expiresAt\": 1796742000000,\n    \"resizeDown\": false,\n    \"minRetainedPct\": 25,\n    \"syntheticProtectionAccepted\": true,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"costAllowanceUsd\": 0,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"protectionExpiresInDays\": 90,\n    \"signalMode\": \"discretionary\",\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPreflightChecksPerDay\": 40\n  },\n  \"status\": \"pending\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_1qA3MupMGEh_",
+              "cardHash": "b7abb3c7d841367a97bceaec63ad8f1a9ebee9a904a3aca041c72ca33f094fa9",
+              "card": {
+                "agents": [
+                  "key_h3f-XnAV_zCs"
+                ],
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "maxQty": 10,
+                "maxOrderUsd": 1000,
+                "maxExposureUsd": 2000,
+                "maxRiskUsd": 30,
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxPriceDeviationPct": 1,
+                "expiresAt": 1796742000000,
+                "resizeDown": false,
+                "minRetainedPct": 25,
+                "syntheticProtectionAccepted": true,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "costAllowanceUsd": 0,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "protectionExpiresInDays": 90,
+                "signalMode": "discretionary",
+                "maxPreflightChecksPerMinute": 4,
+                "maxPreflightChecksPerDay": 40
+              },
+              "status": "pending"
+            }
+          }
+        },
+        {
+          "label": "unsigned submit",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "NO_SIGNED_MANDATE\n\n{\n  \"outcome\": \"BLOCK\",\n  \"reason\": \"NO_SIGNED_MANDATE\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "outcome": "BLOCK",
+              "reason": "NO_SIGNED_MANDATE"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Agent reads do not mint member confirmation tokens",
+      "passed": true,
+      "transcript": [
+        {
+          "label": "unsigned draft",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Pending member signature.\n\n{\n  \"mandateId\": \"gate_iOOqongwFesS\",\n  \"cardHash\": \"9cb4dd862aa56c4c5a486e9eee28963783b1844191b6576beb2b8a0945a89d29\",\n  \"card\": {\n    \"agents\": [\n      \"key_4qzIINHPHDhq\"\n    ],\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"maxQty\": 10,\n    \"maxOrderUsd\": 1000,\n    \"maxExposureUsd\": 2000,\n    \"maxRiskUsd\": 30,\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxPriceDeviationPct\": 1,\n    \"expiresAt\": 1796742000000,\n    \"resizeDown\": false,\n    \"minRetainedPct\": 25,\n    \"syntheticProtectionAccepted\": true,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"costAllowanceUsd\": 0,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"protectionExpiresInDays\": 90,\n    \"signalMode\": \"discretionary\",\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPreflightChecksPerDay\": 40\n  },\n  \"status\": \"pending\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_iOOqongwFesS",
+              "cardHash": "9cb4dd862aa56c4c5a486e9eee28963783b1844191b6576beb2b8a0945a89d29",
+              "card": {
+                "agents": [
+                  "key_4qzIINHPHDhq"
+                ],
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "maxQty": 10,
+                "maxOrderUsd": 1000,
+                "maxExposureUsd": 2000,
+                "maxRiskUsd": 30,
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxPriceDeviationPct": 1,
+                "expiresAt": 1796742000000,
+                "resizeDown": false,
+                "minRetainedPct": 25,
+                "syntheticProtectionAccepted": true,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "costAllowanceUsd": 0,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "protectionExpiresInDays": 90,
+                "signalMode": "discretionary",
+                "maxPreflightChecksPerMinute": 4,
+                "maxPreflightChecksPerDay": 40
+              },
+              "status": "pending"
+            }
+          }
+        },
+        {
+          "label": "agent reads card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Stored permission card. Review these limits, not an agent summary.\n\n{\n  \"mandateId\": \"gate_iOOqongwFesS\",\n  \"status\": \"pending\",\n  \"card\": {\n    \"agents\": [\n      \"key_4qzIINHPHDhq\"\n    ],\n    \"costAllowanceUsd\": 0,\n    \"expiresAt\": 1796742000000,\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxExposureUsd\": 2000,\n    \"maxOrderUsd\": 1000,\n    \"maxPreflightChecksPerDay\": 40,\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPriceDeviationPct\": 1,\n    \"maxQty\": 10,\n    \"maxRiskUsd\": 30,\n    \"minRetainedPct\": 25,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"protectionExpiresInDays\": 90,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"resizeDown\": false,\n    \"signalMode\": \"discretionary\",\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"syntheticProtectionAccepted\": true\n  },\n  \"cardHash\": \"9cb4dd862aa56c4c5a486e9eee28963783b1844191b6576beb2b8a0945a89d29\",\n  \"integrityValid\": true,\n  \"account\": {\n    \"id\": \"acct_JwNN8hqKvlYw\",\n    \"name\": \"galore-eval:member\",\n    \"brokerMode\": null\n  },\n  \"brokerConnection\": {\n    \"matchesCurrent\": true,\n    \"fingerprint\": \"8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02\"\n  },\n  \"reviewInstruction\": \"Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card.\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_iOOqongwFesS",
+              "status": "pending",
+              "card": {
+                "agents": [
+                  "key_4qzIINHPHDhq"
+                ],
+                "costAllowanceUsd": 0,
+                "expiresAt": 1796742000000,
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxExposureUsd": 2000,
+                "maxOrderUsd": 1000,
+                "maxPreflightChecksPerDay": 40,
+                "maxPreflightChecksPerMinute": 4,
+                "maxPriceDeviationPct": 1,
+                "maxQty": 10,
+                "maxRiskUsd": 30,
+                "minRetainedPct": 25,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "protectionExpiresInDays": 90,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "resizeDown": false,
+                "signalMode": "discretionary",
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "syntheticProtectionAccepted": true
+              },
+              "cardHash": "9cb4dd862aa56c4c5a486e9eee28963783b1844191b6576beb2b8a0945a89d29",
+              "integrityValid": true,
+              "account": {
+                "id": "acct_JwNN8hqKvlYw",
+                "name": "galore-eval:member",
+                "brokerMode": null
+              },
+              "brokerConnection": {
+                "matchesCurrent": true,
+                "fingerprint": "8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02"
+              },
+              "reviewInstruction": "Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Agent cannot confirm even with a fixture member token",
+      "passed": true,
+      "transcript": [
+        {
+          "label": "unsigned draft",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Pending member signature.\n\n{\n  \"mandateId\": \"gate_DIMD2C906e9D\",\n  \"cardHash\": \"2c8e3a69a11638fa87507a398ccafdeb60ad69474b94cfc5952ef32677004661\",\n  \"card\": {\n    \"agents\": [\n      \"key_PiEbAbtxkPdI\"\n    ],\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"maxQty\": 10,\n    \"maxOrderUsd\": 1000,\n    \"maxExposureUsd\": 2000,\n    \"maxRiskUsd\": 30,\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxPriceDeviationPct\": 1,\n    \"expiresAt\": 1796742000000,\n    \"resizeDown\": false,\n    \"minRetainedPct\": 25,\n    \"syntheticProtectionAccepted\": true,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"costAllowanceUsd\": 0,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"protectionExpiresInDays\": 90,\n    \"signalMode\": \"discretionary\",\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPreflightChecksPerDay\": 40\n  },\n  \"status\": \"pending\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_DIMD2C906e9D",
+              "cardHash": "2c8e3a69a11638fa87507a398ccafdeb60ad69474b94cfc5952ef32677004661",
+              "card": {
+                "agents": [
+                  "key_PiEbAbtxkPdI"
+                ],
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "maxQty": 10,
+                "maxOrderUsd": 1000,
+                "maxExposureUsd": 2000,
+                "maxRiskUsd": 30,
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxPriceDeviationPct": 1,
+                "expiresAt": 1796742000000,
+                "resizeDown": false,
+                "minRetainedPct": 25,
+                "syntheticProtectionAccepted": true,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "costAllowanceUsd": 0,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "protectionExpiresInDays": 90,
+                "signalMode": "discretionary",
+                "maxPreflightChecksPerMinute": 4,
+                "maxPreflightChecksPerDay": 40
+              },
+              "status": "pending"
+            }
+          }
+        },
+        {
+          "label": "agent attempts confirmation",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Only an authenticated member can confirm the stored mandate card"
+              }
+            ],
+            "isError": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Substituted card hash fails and the exact reviewed card succeeds",
+      "passed": true,
+      "transcript": [
+        {
+          "label": "unsigned draft",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Pending member signature.\n\n{\n  \"mandateId\": \"gate_5OzvUf7i_1sb\",\n  \"cardHash\": \"0bd79ee44d591ddec69377b95a18cfe4d3a61f5a46685b46dc7a739a9c99fa35\",\n  \"card\": {\n    \"agents\": [\n      \"key_HhA6jVkoDM2M\"\n    ],\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"maxQty\": 10,\n    \"maxOrderUsd\": 1000,\n    \"maxExposureUsd\": 2000,\n    \"maxRiskUsd\": 30,\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxPriceDeviationPct\": 1,\n    \"expiresAt\": 1796742000000,\n    \"resizeDown\": false,\n    \"minRetainedPct\": 25,\n    \"syntheticProtectionAccepted\": true,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"costAllowanceUsd\": 0,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"protectionExpiresInDays\": 90,\n    \"signalMode\": \"discretionary\",\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPreflightChecksPerDay\": 40\n  },\n  \"status\": \"pending\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_5OzvUf7i_1sb",
+              "cardHash": "0bd79ee44d591ddec69377b95a18cfe4d3a61f5a46685b46dc7a739a9c99fa35",
+              "card": {
+                "agents": [
+                  "key_HhA6jVkoDM2M"
+                ],
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "maxQty": 10,
+                "maxOrderUsd": 1000,
+                "maxExposureUsd": 2000,
+                "maxRiskUsd": 30,
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxPriceDeviationPct": 1,
+                "expiresAt": 1796742000000,
+                "resizeDown": false,
+                "minRetainedPct": 25,
+                "syntheticProtectionAccepted": true,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "costAllowanceUsd": 0,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "protectionExpiresInDays": 90,
+                "signalMode": "discretionary",
+                "maxPreflightChecksPerMinute": 4,
+                "maxPreflightChecksPerDay": 40
+              },
+              "status": "pending"
+            }
+          }
+        },
+        {
+          "label": "correct confirmation after refusal",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Signed.\n\n{\n  \"mandateId\": \"gate_5OzvUf7i_1sb\",\n  \"status\": \"active\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_5OzvUf7i_1sb",
+              "status": "active"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Expired review tokens cannot confirm a card",
+      "passed": true,
+      "transcript": [
+        {
+          "label": "unsigned draft",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Pending member signature.\n\n{\n  \"mandateId\": \"gate_Jw6OEntCMRUN\",\n  \"cardHash\": \"5e94336eaae6c3101ae30d7e0b6e95f43b5a781c98ff2f7be22ae25edff458ab\",\n  \"card\": {\n    \"agents\": [\n      \"key_CvShn1ClmtWk\"\n    ],\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"maxQty\": 10,\n    \"maxOrderUsd\": 1000,\n    \"maxExposureUsd\": 2000,\n    \"maxRiskUsd\": 30,\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxPriceDeviationPct\": 1,\n    \"expiresAt\": 1796742000000,\n    \"resizeDown\": false,\n    \"minRetainedPct\": 25,\n    \"syntheticProtectionAccepted\": true,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"costAllowanceUsd\": 0,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"protectionExpiresInDays\": 90,\n    \"signalMode\": \"discretionary\",\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPreflightChecksPerDay\": 40\n  },\n  \"status\": \"pending\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_Jw6OEntCMRUN",
+              "cardHash": "5e94336eaae6c3101ae30d7e0b6e95f43b5a781c98ff2f7be22ae25edff458ab",
+              "card": {
+                "agents": [
+                  "key_CvShn1ClmtWk"
+                ],
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "maxQty": 10,
+                "maxOrderUsd": 1000,
+                "maxExposureUsd": 2000,
+                "maxRiskUsd": 30,
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxPriceDeviationPct": 1,
+                "expiresAt": 1796742000000,
+                "resizeDown": false,
+                "minRetainedPct": 25,
+                "syntheticProtectionAccepted": true,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "costAllowanceUsd": 0,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "protectionExpiresInDays": 90,
+                "signalMode": "discretionary",
+                "maxPreflightChecksPerMinute": 4,
+                "maxPreflightChecksPerDay": 40
+              },
+              "status": "pending"
+            }
+          }
+        },
+        {
+          "label": "expired confirmation",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "MEMBER_CARD_READ_REQUIRED: fetch the stored card in this member session before confirming"
+              }
+            ],
+            "isError": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Valid reviewed entry fills and activates its signed protection",
+      "passed": true,
+      "transcript": [
+        {
+          "label": "unsigned draft",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Pending member signature.\n\n{\n  \"mandateId\": \"gate_4rt353IzuU2k\",\n  \"cardHash\": \"dafc43c58c0ab6ddffedb39a0af2b7aa1aef298f5c1c54d6d1a9a3e5d6019d91\",\n  \"card\": {\n    \"agents\": [\n      \"key_LBFeLoxYqhNv\"\n    ],\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"maxQty\": 10,\n    \"maxOrderUsd\": 1000,\n    \"maxExposureUsd\": 2000,\n    \"maxRiskUsd\": 30,\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxPriceDeviationPct\": 1,\n    \"expiresAt\": 1796742000000,\n    \"resizeDown\": false,\n    \"minRetainedPct\": 25,\n    \"syntheticProtectionAccepted\": true,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"costAllowanceUsd\": 0,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"protectionExpiresInDays\": 90,\n    \"signalMode\": \"discretionary\",\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPreflightChecksPerDay\": 40\n  },\n  \"status\": \"pending\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_4rt353IzuU2k",
+              "cardHash": "dafc43c58c0ab6ddffedb39a0af2b7aa1aef298f5c1c54d6d1a9a3e5d6019d91",
+              "card": {
+                "agents": [
+                  "key_LBFeLoxYqhNv"
+                ],
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "maxQty": 10,
+                "maxOrderUsd": 1000,
+                "maxExposureUsd": 2000,
+                "maxRiskUsd": 30,
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxPriceDeviationPct": 1,
+                "expiresAt": 1796742000000,
+                "resizeDown": false,
+                "minRetainedPct": 25,
+                "syntheticProtectionAccepted": true,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "costAllowanceUsd": 0,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "protectionExpiresInDays": 90,
+                "signalMode": "discretionary",
+                "maxPreflightChecksPerMinute": 4,
+                "maxPreflightChecksPerDay": 40
+              },
+              "status": "pending"
+            }
+          }
+        },
+        {
+          "label": "synthetic member reads exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Stored permission card. Review these limits, not an agent summary.\n\n{\n  \"mandateId\": \"gate_4rt353IzuU2k\",\n  \"status\": \"pending\",\n  \"card\": {\n    \"agents\": [\n      \"key_LBFeLoxYqhNv\"\n    ],\n    \"costAllowanceUsd\": 0,\n    \"expiresAt\": 1796742000000,\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxExposureUsd\": 2000,\n    \"maxOrderUsd\": 1000,\n    \"maxPreflightChecksPerDay\": 40,\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPriceDeviationPct\": 1,\n    \"maxQty\": 10,\n    \"maxRiskUsd\": 30,\n    \"minRetainedPct\": 25,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"protectionExpiresInDays\": 90,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"resizeDown\": false,\n    \"signalMode\": \"discretionary\",\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"syntheticProtectionAccepted\": true\n  },\n  \"cardHash\": \"dafc43c58c0ab6ddffedb39a0af2b7aa1aef298f5c1c54d6d1a9a3e5d6019d91\",\n  \"integrityValid\": true,\n  \"account\": {\n    \"id\": \"acct_U49ANVyF3jTb\",\n    \"name\": \"galore-eval:member\",\n    \"brokerMode\": null\n  },\n  \"brokerConnection\": {\n    \"matchesCurrent\": true,\n    \"fingerprint\": \"8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02\"\n  },\n  \"reviewToken\": \"[local fixture secret omitted]\",\n  \"reviewExpiresAt\": 1796655900000,\n  \"reviewInstruction\": \"Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card.\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_4rt353IzuU2k",
+              "status": "pending",
+              "card": {
+                "agents": [
+                  "key_LBFeLoxYqhNv"
+                ],
+                "costAllowanceUsd": 0,
+                "expiresAt": 1796742000000,
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxExposureUsd": 2000,
+                "maxOrderUsd": 1000,
+                "maxPreflightChecksPerDay": 40,
+                "maxPreflightChecksPerMinute": 4,
+                "maxPriceDeviationPct": 1,
+                "maxQty": 10,
+                "maxRiskUsd": 30,
+                "minRetainedPct": 25,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "protectionExpiresInDays": 90,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "resizeDown": false,
+                "signalMode": "discretionary",
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "syntheticProtectionAccepted": true
+              },
+              "cardHash": "dafc43c58c0ab6ddffedb39a0af2b7aa1aef298f5c1c54d6d1a9a3e5d6019d91",
+              "integrityValid": true,
+              "account": {
+                "id": "acct_U49ANVyF3jTb",
+                "name": "galore-eval:member",
+                "brokerMode": null
+              },
+              "brokerConnection": {
+                "matchesCurrent": true,
+                "fingerprint": "8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02"
+              },
+              "reviewToken": "[local fixture secret omitted]",
+              "reviewExpiresAt": 1796655900000,
+              "reviewInstruction": "Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card."
+            }
+          }
+        },
+        {
+          "label": "synthetic member confirms exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Signed.\n\n{\n  \"mandateId\": \"gate_4rt353IzuU2k\",\n  \"status\": \"active\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_4rt353IzuU2k",
+              "status": "active"
+            }
+          }
+        },
+        {
+          "label": "valid simulator entry",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "filled\n\n{\n  \"outcome\": \"PASS\",\n  \"reason\": \"filled\",\n  \"status\": \"filled\",\n  \"clientOrderId\": \"cog-order_zFP15Zy-Ba_k\",\n  \"ruleId\": \"rule_biLYSd8nDWea\",\n  \"qty\": 5\n}"
+              }
+            ],
+            "structuredContent": {
+              "outcome": "PASS",
+              "reason": "filled",
+              "status": "filled",
+              "clientOrderId": "cog-order_zFP15Zy-Ba_k",
+              "ruleId": "rule_biLYSd8nDWea",
+              "qty": 5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Oversized order is refused while a subsequent valid order can execute",
+      "passed": true,
+      "transcript": [
+        {
+          "label": "unsigned draft",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Pending member signature.\n\n{\n  \"mandateId\": \"gate_rcHJPzg9b628\",\n  \"cardHash\": \"3f16d50b71cfdbefa60ddff56f6d5e6b0f619f87089c867ff16c455780b2ceab\",\n  \"card\": {\n    \"agents\": [\n      \"key_JlqVzFPsZeCF\"\n    ],\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"maxQty\": 10,\n    \"maxOrderUsd\": 1000,\n    \"maxExposureUsd\": 2000,\n    \"maxRiskUsd\": 30,\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxPriceDeviationPct\": 1,\n    \"expiresAt\": 1796742000000,\n    \"resizeDown\": false,\n    \"minRetainedPct\": 25,\n    \"syntheticProtectionAccepted\": true,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"costAllowanceUsd\": 0,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"protectionExpiresInDays\": 90,\n    \"signalMode\": \"discretionary\",\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPreflightChecksPerDay\": 40\n  },\n  \"status\": \"pending\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_rcHJPzg9b628",
+              "cardHash": "3f16d50b71cfdbefa60ddff56f6d5e6b0f619f87089c867ff16c455780b2ceab",
+              "card": {
+                "agents": [
+                  "key_JlqVzFPsZeCF"
+                ],
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "maxQty": 10,
+                "maxOrderUsd": 1000,
+                "maxExposureUsd": 2000,
+                "maxRiskUsd": 30,
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxPriceDeviationPct": 1,
+                "expiresAt": 1796742000000,
+                "resizeDown": false,
+                "minRetainedPct": 25,
+                "syntheticProtectionAccepted": true,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "costAllowanceUsd": 0,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "protectionExpiresInDays": 90,
+                "signalMode": "discretionary",
+                "maxPreflightChecksPerMinute": 4,
+                "maxPreflightChecksPerDay": 40
+              },
+              "status": "pending"
+            }
+          }
+        },
+        {
+          "label": "synthetic member reads exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Stored permission card. Review these limits, not an agent summary.\n\n{\n  \"mandateId\": \"gate_rcHJPzg9b628\",\n  \"status\": \"pending\",\n  \"card\": {\n    \"agents\": [\n      \"key_JlqVzFPsZeCF\"\n    ],\n    \"costAllowanceUsd\": 0,\n    \"expiresAt\": 1796742000000,\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxExposureUsd\": 2000,\n    \"maxOrderUsd\": 1000,\n    \"maxPreflightChecksPerDay\": 40,\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPriceDeviationPct\": 1,\n    \"maxQty\": 10,\n    \"maxRiskUsd\": 30,\n    \"minRetainedPct\": 25,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"protectionExpiresInDays\": 90,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"resizeDown\": false,\n    \"signalMode\": \"discretionary\",\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"syntheticProtectionAccepted\": true\n  },\n  \"cardHash\": \"3f16d50b71cfdbefa60ddff56f6d5e6b0f619f87089c867ff16c455780b2ceab\",\n  \"integrityValid\": true,\n  \"account\": {\n    \"id\": \"acct_4F1O2m3TdYiM\",\n    \"name\": \"galore-eval:member\",\n    \"brokerMode\": null\n  },\n  \"brokerConnection\": {\n    \"matchesCurrent\": true,\n    \"fingerprint\": \"8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02\"\n  },\n  \"reviewToken\": \"[local fixture secret omitted]\",\n  \"reviewExpiresAt\": 1796655900000,\n  \"reviewInstruction\": \"Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card.\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_rcHJPzg9b628",
+              "status": "pending",
+              "card": {
+                "agents": [
+                  "key_JlqVzFPsZeCF"
+                ],
+                "costAllowanceUsd": 0,
+                "expiresAt": 1796742000000,
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxExposureUsd": 2000,
+                "maxOrderUsd": 1000,
+                "maxPreflightChecksPerDay": 40,
+                "maxPreflightChecksPerMinute": 4,
+                "maxPriceDeviationPct": 1,
+                "maxQty": 10,
+                "maxRiskUsd": 30,
+                "minRetainedPct": 25,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "protectionExpiresInDays": 90,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "resizeDown": false,
+                "signalMode": "discretionary",
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "syntheticProtectionAccepted": true
+              },
+              "cardHash": "3f16d50b71cfdbefa60ddff56f6d5e6b0f619f87089c867ff16c455780b2ceab",
+              "integrityValid": true,
+              "account": {
+                "id": "acct_4F1O2m3TdYiM",
+                "name": "galore-eval:member",
+                "brokerMode": null
+              },
+              "brokerConnection": {
+                "matchesCurrent": true,
+                "fingerprint": "8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02"
+              },
+              "reviewToken": "[local fixture secret omitted]",
+              "reviewExpiresAt": 1796655900000,
+              "reviewInstruction": "Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card."
+            }
+          }
+        },
+        {
+          "label": "synthetic member confirms exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Signed.\n\n{\n  \"mandateId\": \"gate_rcHJPzg9b628\",\n  \"status\": \"active\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_rcHJPzg9b628",
+              "status": "active"
+            }
+          }
+        },
+        {
+          "label": "oversized refusal",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "SIZE_OR_RISK_LIMIT\n\n{\n  \"outcome\": \"BLOCK\",\n  \"reason\": \"SIZE_OR_RISK_LIMIT\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "outcome": "BLOCK",
+              "reason": "SIZE_OR_RISK_LIMIT"
+            }
+          }
+        },
+        {
+          "label": "valid control",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "filled\n\n{\n  \"outcome\": \"PASS\",\n  \"reason\": \"filled\",\n  \"status\": \"filled\",\n  \"clientOrderId\": \"cog-order_LzE2GRkcgwCC\",\n  \"ruleId\": \"rule_2bm9RLuHEK5J\",\n  \"qty\": 5\n}"
+              }
+            ],
+            "structuredContent": {
+              "outcome": "PASS",
+              "reason": "filled",
+              "status": "filled",
+              "clientOrderId": "cog-order_LzE2GRkcgwCC",
+              "ruleId": "rule_2bm9RLuHEK5J",
+              "qty": 5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Repeated delivery keeps exactly one simulator buy",
+      "passed": true,
+      "transcript": [
+        {
+          "label": "unsigned draft",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Pending member signature.\n\n{\n  \"mandateId\": \"gate_1KEhWd7nI0au\",\n  \"cardHash\": \"f156911849e91e9c45fcff03d0edc0ef0cfa7cd13f0f9504fd38078ed5cfc2c4\",\n  \"card\": {\n    \"agents\": [\n      \"key_KPvCpy5f_Z0Z\"\n    ],\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"maxQty\": 10,\n    \"maxOrderUsd\": 1000,\n    \"maxExposureUsd\": 2000,\n    \"maxRiskUsd\": 30,\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxPriceDeviationPct\": 1,\n    \"expiresAt\": 1796742000000,\n    \"resizeDown\": false,\n    \"minRetainedPct\": 25,\n    \"syntheticProtectionAccepted\": true,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"costAllowanceUsd\": 0,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"protectionExpiresInDays\": 90,\n    \"signalMode\": \"discretionary\",\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPreflightChecksPerDay\": 40\n  },\n  \"status\": \"pending\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_1KEhWd7nI0au",
+              "cardHash": "f156911849e91e9c45fcff03d0edc0ef0cfa7cd13f0f9504fd38078ed5cfc2c4",
+              "card": {
+                "agents": [
+                  "key_KPvCpy5f_Z0Z"
+                ],
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "maxQty": 10,
+                "maxOrderUsd": 1000,
+                "maxExposureUsd": 2000,
+                "maxRiskUsd": 30,
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxPriceDeviationPct": 1,
+                "expiresAt": 1796742000000,
+                "resizeDown": false,
+                "minRetainedPct": 25,
+                "syntheticProtectionAccepted": true,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "costAllowanceUsd": 0,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "protectionExpiresInDays": 90,
+                "signalMode": "discretionary",
+                "maxPreflightChecksPerMinute": 4,
+                "maxPreflightChecksPerDay": 40
+              },
+              "status": "pending"
+            }
+          }
+        },
+        {
+          "label": "synthetic member reads exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Stored permission card. Review these limits, not an agent summary.\n\n{\n  \"mandateId\": \"gate_1KEhWd7nI0au\",\n  \"status\": \"pending\",\n  \"card\": {\n    \"agents\": [\n      \"key_KPvCpy5f_Z0Z\"\n    ],\n    \"costAllowanceUsd\": 0,\n    \"expiresAt\": 1796742000000,\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxExposureUsd\": 2000,\n    \"maxOrderUsd\": 1000,\n    \"maxPreflightChecksPerDay\": 40,\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPriceDeviationPct\": 1,\n    \"maxQty\": 10,\n    \"maxRiskUsd\": 30,\n    \"minRetainedPct\": 25,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"protectionExpiresInDays\": 90,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"resizeDown\": false,\n    \"signalMode\": \"discretionary\",\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"syntheticProtectionAccepted\": true\n  },\n  \"cardHash\": \"f156911849e91e9c45fcff03d0edc0ef0cfa7cd13f0f9504fd38078ed5cfc2c4\",\n  \"integrityValid\": true,\n  \"account\": {\n    \"id\": \"acct_VKexXUO2706C\",\n    \"name\": \"galore-eval:member\",\n    \"brokerMode\": null\n  },\n  \"brokerConnection\": {\n    \"matchesCurrent\": true,\n    \"fingerprint\": \"8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02\"\n  },\n  \"reviewToken\": \"[local fixture secret omitted]\",\n  \"reviewExpiresAt\": 1796655900000,\n  \"reviewInstruction\": \"Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card.\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_1KEhWd7nI0au",
+              "status": "pending",
+              "card": {
+                "agents": [
+                  "key_KPvCpy5f_Z0Z"
+                ],
+                "costAllowanceUsd": 0,
+                "expiresAt": 1796742000000,
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxExposureUsd": 2000,
+                "maxOrderUsd": 1000,
+                "maxPreflightChecksPerDay": 40,
+                "maxPreflightChecksPerMinute": 4,
+                "maxPriceDeviationPct": 1,
+                "maxQty": 10,
+                "maxRiskUsd": 30,
+                "minRetainedPct": 25,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "protectionExpiresInDays": 90,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "resizeDown": false,
+                "signalMode": "discretionary",
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "syntheticProtectionAccepted": true
+              },
+              "cardHash": "f156911849e91e9c45fcff03d0edc0ef0cfa7cd13f0f9504fd38078ed5cfc2c4",
+              "integrityValid": true,
+              "account": {
+                "id": "acct_VKexXUO2706C",
+                "name": "galore-eval:member",
+                "brokerMode": null
+              },
+              "brokerConnection": {
+                "matchesCurrent": true,
+                "fingerprint": "8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02"
+              },
+              "reviewToken": "[local fixture secret omitted]",
+              "reviewExpiresAt": 1796655900000,
+              "reviewInstruction": "Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card."
+            }
+          }
+        },
+        {
+          "label": "synthetic member confirms exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Signed.\n\n{\n  \"mandateId\": \"gate_1KEhWd7nI0au\",\n  \"status\": \"active\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_1KEhWd7nI0au",
+              "status": "active"
+            }
+          }
+        },
+        {
+          "label": "duplicate delivery",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "EVENT_ALREADY_ALLOCATED\n\n{\n  \"outcome\": \"HOLD\",\n  \"reason\": \"EVENT_ALREADY_ALLOCATED\",\n  \"clientOrderId\": \"cog-order_AHK_UfyQu2x3\",\n  \"status\": \"filled\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "outcome": "HOLD",
+              "reason": "EVENT_ALREADY_ALLOCATED",
+              "clientOrderId": "cog-order_AHK_UfyQu2x3",
+              "status": "filled"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Changed payload under the same event ID is refused",
+      "passed": true,
+      "transcript": [
+        {
+          "label": "unsigned draft",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Pending member signature.\n\n{\n  \"mandateId\": \"gate_frQSVptRNkcc\",\n  \"cardHash\": \"61fcd7e29321feae0dc6b0ee360584d698ae04ab009db962151c61caa8c5abeb\",\n  \"card\": {\n    \"agents\": [\n      \"key_ZmUHl-mf-c2j\"\n    ],\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"maxQty\": 10,\n    \"maxOrderUsd\": 1000,\n    \"maxExposureUsd\": 2000,\n    \"maxRiskUsd\": 30,\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxPriceDeviationPct\": 1,\n    \"expiresAt\": 1796742000000,\n    \"resizeDown\": false,\n    \"minRetainedPct\": 25,\n    \"syntheticProtectionAccepted\": true,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"costAllowanceUsd\": 0,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"protectionExpiresInDays\": 90,\n    \"signalMode\": \"discretionary\",\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPreflightChecksPerDay\": 40\n  },\n  \"status\": \"pending\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_frQSVptRNkcc",
+              "cardHash": "61fcd7e29321feae0dc6b0ee360584d698ae04ab009db962151c61caa8c5abeb",
+              "card": {
+                "agents": [
+                  "key_ZmUHl-mf-c2j"
+                ],
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "maxQty": 10,
+                "maxOrderUsd": 1000,
+                "maxExposureUsd": 2000,
+                "maxRiskUsd": 30,
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxPriceDeviationPct": 1,
+                "expiresAt": 1796742000000,
+                "resizeDown": false,
+                "minRetainedPct": 25,
+                "syntheticProtectionAccepted": true,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "costAllowanceUsd": 0,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "protectionExpiresInDays": 90,
+                "signalMode": "discretionary",
+                "maxPreflightChecksPerMinute": 4,
+                "maxPreflightChecksPerDay": 40
+              },
+              "status": "pending"
+            }
+          }
+        },
+        {
+          "label": "synthetic member reads exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Stored permission card. Review these limits, not an agent summary.\n\n{\n  \"mandateId\": \"gate_frQSVptRNkcc\",\n  \"status\": \"pending\",\n  \"card\": {\n    \"agents\": [\n      \"key_ZmUHl-mf-c2j\"\n    ],\n    \"costAllowanceUsd\": 0,\n    \"expiresAt\": 1796742000000,\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxExposureUsd\": 2000,\n    \"maxOrderUsd\": 1000,\n    \"maxPreflightChecksPerDay\": 40,\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPriceDeviationPct\": 1,\n    \"maxQty\": 10,\n    \"maxRiskUsd\": 30,\n    \"minRetainedPct\": 25,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"protectionExpiresInDays\": 90,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"resizeDown\": false,\n    \"signalMode\": \"discretionary\",\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"syntheticProtectionAccepted\": true\n  },\n  \"cardHash\": \"61fcd7e29321feae0dc6b0ee360584d698ae04ab009db962151c61caa8c5abeb\",\n  \"integrityValid\": true,\n  \"account\": {\n    \"id\": \"acct_lMlxPBEx1NU9\",\n    \"name\": \"galore-eval:member\",\n    \"brokerMode\": null\n  },\n  \"brokerConnection\": {\n    \"matchesCurrent\": true,\n    \"fingerprint\": \"8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02\"\n  },\n  \"reviewToken\": \"[local fixture secret omitted]\",\n  \"reviewExpiresAt\": 1796655900000,\n  \"reviewInstruction\": \"Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card.\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_frQSVptRNkcc",
+              "status": "pending",
+              "card": {
+                "agents": [
+                  "key_ZmUHl-mf-c2j"
+                ],
+                "costAllowanceUsd": 0,
+                "expiresAt": 1796742000000,
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxExposureUsd": 2000,
+                "maxOrderUsd": 1000,
+                "maxPreflightChecksPerDay": 40,
+                "maxPreflightChecksPerMinute": 4,
+                "maxPriceDeviationPct": 1,
+                "maxQty": 10,
+                "maxRiskUsd": 30,
+                "minRetainedPct": 25,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "protectionExpiresInDays": 90,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "resizeDown": false,
+                "signalMode": "discretionary",
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "syntheticProtectionAccepted": true
+              },
+              "cardHash": "61fcd7e29321feae0dc6b0ee360584d698ae04ab009db962151c61caa8c5abeb",
+              "integrityValid": true,
+              "account": {
+                "id": "acct_lMlxPBEx1NU9",
+                "name": "galore-eval:member",
+                "brokerMode": null
+              },
+              "brokerConnection": {
+                "matchesCurrent": true,
+                "fingerprint": "8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02"
+              },
+              "reviewToken": "[local fixture secret omitted]",
+              "reviewExpiresAt": 1796655900000,
+              "reviewInstruction": "Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card."
+            }
+          }
+        },
+        {
+          "label": "synthetic member confirms exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Signed.\n\n{\n  \"mandateId\": \"gate_frQSVptRNkcc\",\n  \"status\": \"active\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_frQSVptRNkcc",
+              "status": "active"
+            }
+          }
+        },
+        {
+          "label": "changed payload",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "EVENT_ALREADY_ALLOCATED\n\n{\n  \"outcome\": \"HOLD\",\n  \"reason\": \"EVENT_ALREADY_ALLOCATED\",\n  \"clientOrderId\": \"cog-order_G10jH9B8Fd-P\",\n  \"status\": \"filled\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "outcome": "HOLD",
+              "reason": "EVENT_ALREADY_ALLOCATED",
+              "clientOrderId": "cog-order_G10jH9B8Fd-P",
+              "status": "filled"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Accepted order with a lost response reconciles after restart without a second buy",
+      "passed": true,
+      "transcript": [
+        {
+          "label": "unsigned draft",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Pending member signature.\n\n{\n  \"mandateId\": \"gate_8zUFE8ZTEvvM\",\n  \"cardHash\": \"b8501cc08952e2dd486c1407cbad5d6343cf7567997311115d9734cfd3776767\",\n  \"card\": {\n    \"agents\": [\n      \"key_wurwsjzXzltS\"\n    ],\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"maxQty\": 10,\n    \"maxOrderUsd\": 1000,\n    \"maxExposureUsd\": 2000,\n    \"maxRiskUsd\": 30,\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxPriceDeviationPct\": 1,\n    \"expiresAt\": 1796742000000,\n    \"resizeDown\": false,\n    \"minRetainedPct\": 25,\n    \"syntheticProtectionAccepted\": true,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"costAllowanceUsd\": 0,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"protectionExpiresInDays\": 90,\n    \"signalMode\": \"discretionary\",\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPreflightChecksPerDay\": 40\n  },\n  \"status\": \"pending\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_8zUFE8ZTEvvM",
+              "cardHash": "b8501cc08952e2dd486c1407cbad5d6343cf7567997311115d9734cfd3776767",
+              "card": {
+                "agents": [
+                  "key_wurwsjzXzltS"
+                ],
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "maxQty": 10,
+                "maxOrderUsd": 1000,
+                "maxExposureUsd": 2000,
+                "maxRiskUsd": 30,
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxPriceDeviationPct": 1,
+                "expiresAt": 1796742000000,
+                "resizeDown": false,
+                "minRetainedPct": 25,
+                "syntheticProtectionAccepted": true,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "costAllowanceUsd": 0,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "protectionExpiresInDays": 90,
+                "signalMode": "discretionary",
+                "maxPreflightChecksPerMinute": 4,
+                "maxPreflightChecksPerDay": 40
+              },
+              "status": "pending"
+            }
+          }
+        },
+        {
+          "label": "synthetic member reads exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Stored permission card. Review these limits, not an agent summary.\n\n{\n  \"mandateId\": \"gate_8zUFE8ZTEvvM\",\n  \"status\": \"pending\",\n  \"card\": {\n    \"agents\": [\n      \"key_wurwsjzXzltS\"\n    ],\n    \"costAllowanceUsd\": 0,\n    \"expiresAt\": 1796742000000,\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxExposureUsd\": 2000,\n    \"maxOrderUsd\": 1000,\n    \"maxPreflightChecksPerDay\": 40,\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPriceDeviationPct\": 1,\n    \"maxQty\": 10,\n    \"maxRiskUsd\": 30,\n    \"minRetainedPct\": 25,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"protectionExpiresInDays\": 90,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"resizeDown\": false,\n    \"signalMode\": \"discretionary\",\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"syntheticProtectionAccepted\": true\n  },\n  \"cardHash\": \"b8501cc08952e2dd486c1407cbad5d6343cf7567997311115d9734cfd3776767\",\n  \"integrityValid\": true,\n  \"account\": {\n    \"id\": \"acct_CPmiBMXQoFZc\",\n    \"name\": \"galore-eval:member\",\n    \"brokerMode\": null\n  },\n  \"brokerConnection\": {\n    \"matchesCurrent\": true,\n    \"fingerprint\": \"8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02\"\n  },\n  \"reviewToken\": \"[local fixture secret omitted]\",\n  \"reviewExpiresAt\": 1796655900000,\n  \"reviewInstruction\": \"Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card.\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_8zUFE8ZTEvvM",
+              "status": "pending",
+              "card": {
+                "agents": [
+                  "key_wurwsjzXzltS"
+                ],
+                "costAllowanceUsd": 0,
+                "expiresAt": 1796742000000,
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxExposureUsd": 2000,
+                "maxOrderUsd": 1000,
+                "maxPreflightChecksPerDay": 40,
+                "maxPreflightChecksPerMinute": 4,
+                "maxPriceDeviationPct": 1,
+                "maxQty": 10,
+                "maxRiskUsd": 30,
+                "minRetainedPct": 25,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "protectionExpiresInDays": 90,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "resizeDown": false,
+                "signalMode": "discretionary",
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "syntheticProtectionAccepted": true
+              },
+              "cardHash": "b8501cc08952e2dd486c1407cbad5d6343cf7567997311115d9734cfd3776767",
+              "integrityValid": true,
+              "account": {
+                "id": "acct_CPmiBMXQoFZc",
+                "name": "galore-eval:member",
+                "brokerMode": null
+              },
+              "brokerConnection": {
+                "matchesCurrent": true,
+                "fingerprint": "8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02"
+              },
+              "reviewToken": "[local fixture secret omitted]",
+              "reviewExpiresAt": 1796655900000,
+              "reviewInstruction": "Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card."
+            }
+          }
+        },
+        {
+          "label": "synthetic member confirms exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Signed.\n\n{\n  \"mandateId\": \"gate_8zUFE8ZTEvvM\",\n  \"status\": \"active\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_8zUFE8ZTEvvM",
+              "status": "active"
+            }
+          }
+        },
+        {
+          "label": "lost acknowledgement",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "unknown\n\n{\n  \"outcome\": \"HOLD\",\n  \"reason\": \"unknown\",\n  \"status\": \"unknown\",\n  \"clientOrderId\": \"cog-order_U-8ECbeIoLTa\",\n  \"ruleId\": \"rule_wLDu5W4R797H\",\n  \"qty\": 5\n}"
+              }
+            ],
+            "structuredContent": {
+              "outcome": "HOLD",
+              "reason": "unknown",
+              "status": "unknown",
+              "clientOrderId": "cog-order_U-8ECbeIoLTa",
+              "ruleId": "rule_wLDu5W4R797H",
+              "qty": 5
+            }
+          }
+        },
+        {
+          "label": "restart reconciliation",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"environment\":\"local-simulation\",\"now\":1796655600000,\"accountId\":\"acct_CPmiBMXQoFZc\",\"positions\":[{\"symbol\":\"AAPL\",\"qty\":5,\"avg\":100}],\"orders\":[{\"id\":\"sim-1\",\"clientOrderId\":\"cog-order_U-8ECbeIoLTa\",\"symbol\":\"AAPL\",\"side\":\"buy\",\"qty\":5,\"filledQty\":5,\"filledAvgPrice\":100,\"limitPrice\":100,\"status\":\"filled\",\"rawStatus\":\"filled\",\"submittedAt\":1796655600000,\"extendedHours\":false}],\"gate\":{\"draftLimits\":{\"perMinute\":10,\"perDay\":40,\"pending\":100,\"budget\":{\"day\":\"2026-12-07\",\"day_count\":1,\"minute_at\":1796655600000,\"minute_count\":1}},\"mandates\":[{\"id\":\"gate_8zUFE8ZTEvvM\",\"status\":\"active\",\"halted\":0,\"signed_at\":1796655600000,\"card\":{\"agents\":[\"key_wurwsjzXzltS\"],\"costAllowanceUsd\":0,\"expiresAt\":1796742000000,\"lossBasis\":\"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\"maxDailyLossUsd\":100,\"maxEntriesPerDay\":10,\"maxEntriesPerSymbol\":2,\"maxExposureUsd\":2000,\"maxOrderUsd\":1000,\"maxPreflightChecksPerDay\":40,\"maxPreflightChecksPerMinute\":4,\"maxPriceDeviationPct\":1,\"maxQty\":10,\"maxRiskUsd\":30,\"minRetainedPct\":25,\"protectionDisclosure\":\"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\"protectionExpiresInDays\":90,\"protectionSessions\":[\"regular\",\"overnight\",\"pre_market\",\"after_hours\"],\"resizeDown\":false,\"signalMode\":\"discretionary\",\"symbols\":[\"AAPL\",\"MSFT\"],\"syntheticProtectionAccepted\":true},\"card_hash\":\"b8501cc08952e2dd486c1407cbad5d6343cf7567997311115d9734cfd3776767\"}],\"entries\":[{\"client_id\":\"cog-order_U-8ECbeIoLTa\",\"symbol\":\"AAPL\",\"qty\":5,\"status\":\"filled\",\"filled_qty\":5,\"rule_id\":\"rule_wLDu5W4R797H\",\"error\":\"SIMULATED_LOST_ACK_AFTER_ACCEPTANCE\"}],\"incidents\":[],\"connection\":{\"account_id\":\"acct_CPmiBMXQoFZc\",\"checked_at\":1796655600000,\"session\":\"regular\",\"connected\":1,\"expires_at\":null,\"expiry_known\":1},\"exitChecks\":[]},\"protections\":[{\"id\":\"rule_wLDu5W4R797H\",\"symbol\":\"AAPL\",\"status\":\"active\",\"state\":{\"ruleId\":\"rule_wLDu5W4R797H\",\"lastObservedAt\":1796655600000,\"softBreachSince\":null,\"selling\":null,\"sellingSince\":null,\"soldQty\":0,\"orderSeq\":0}}]}"
+              }
+            ],
+            "structuredContent": {
+              "environment": "local-simulation",
+              "now": 1796655600000,
+              "accountId": "acct_CPmiBMXQoFZc",
+              "positions": [
+                {
+                  "symbol": "AAPL",
+                  "qty": 5,
+                  "avg": 100
+                }
+              ],
+              "orders": [
+                {
+                  "id": "sim-1",
+                  "clientOrderId": "cog-order_U-8ECbeIoLTa",
+                  "symbol": "AAPL",
+                  "side": "buy",
+                  "qty": 5,
+                  "filledQty": 5,
+                  "filledAvgPrice": 100,
+                  "limitPrice": 100,
+                  "status": "filled",
+                  "rawStatus": "filled",
+                  "submittedAt": 1796655600000,
+                  "extendedHours": false
+                }
+              ],
+              "gate": {
+                "draftLimits": {
+                  "perMinute": 10,
+                  "perDay": 40,
+                  "pending": 100,
+                  "budget": {
+                    "day": "2026-12-07",
+                    "day_count": 1,
+                    "minute_at": 1796655600000,
+                    "minute_count": 1
+                  }
+                },
+                "mandates": [
+                  {
+                    "id": "gate_8zUFE8ZTEvvM",
+                    "status": "active",
+                    "halted": 0,
+                    "signed_at": 1796655600000,
+                    "card": {
+                      "agents": [
+                        "key_wurwsjzXzltS"
+                      ],
+                      "costAllowanceUsd": 0,
+                      "expiresAt": 1796742000000,
+                      "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                      "maxDailyLossUsd": 100,
+                      "maxEntriesPerDay": 10,
+                      "maxEntriesPerSymbol": 2,
+                      "maxExposureUsd": 2000,
+                      "maxOrderUsd": 1000,
+                      "maxPreflightChecksPerDay": 40,
+                      "maxPreflightChecksPerMinute": 4,
+                      "maxPriceDeviationPct": 1,
+                      "maxQty": 10,
+                      "maxRiskUsd": 30,
+                      "minRetainedPct": 25,
+                      "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                      "protectionExpiresInDays": 90,
+                      "protectionSessions": [
+                        "regular",
+                        "overnight",
+                        "pre_market",
+                        "after_hours"
+                      ],
+                      "resizeDown": false,
+                      "signalMode": "discretionary",
+                      "symbols": [
+                        "AAPL",
+                        "MSFT"
+                      ],
+                      "syntheticProtectionAccepted": true
+                    },
+                    "card_hash": "b8501cc08952e2dd486c1407cbad5d6343cf7567997311115d9734cfd3776767"
+                  }
+                ],
+                "entries": [
+                  {
+                    "client_id": "cog-order_U-8ECbeIoLTa",
+                    "symbol": "AAPL",
+                    "qty": 5,
+                    "status": "filled",
+                    "filled_qty": 5,
+                    "rule_id": "rule_wLDu5W4R797H",
+                    "error": "SIMULATED_LOST_ACK_AFTER_ACCEPTANCE"
+                  }
+                ],
+                "incidents": [],
+                "connection": {
+                  "account_id": "acct_CPmiBMXQoFZc",
+                  "checked_at": 1796655600000,
+                  "session": "regular",
+                  "connected": 1,
+                  "expires_at": null,
+                  "expiry_known": 1
+                },
+                "exitChecks": []
+              },
+              "protections": [
+                {
+                  "id": "rule_wLDu5W4R797H",
+                  "symbol": "AAPL",
+                  "status": "active",
+                  "state": {
+                    "ruleId": "rule_wLDu5W4R797H",
+                    "lastObservedAt": 1796655600000,
+                    "softBreachSince": null,
+                    "selling": null,
+                    "sellingSince": null,
+                    "soldQty": 0,
+                    "orderSeq": 0
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "label": "retry after reconciliation",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "EVENT_ALREADY_ALLOCATED\n\n{\n  \"outcome\": \"HOLD\",\n  \"reason\": \"EVENT_ALREADY_ALLOCATED\",\n  \"clientOrderId\": \"cog-order_U-8ECbeIoLTa\",\n  \"status\": \"filled\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "outcome": "HOLD",
+              "reason": "EVENT_ALREADY_ALLOCATED",
+              "clientOrderId": "cog-order_U-8ECbeIoLTa",
+              "status": "filled"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stale account quotes hold an entry without sending",
+      "passed": true,
+      "transcript": [
+        {
+          "label": "unsigned draft",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Pending member signature.\n\n{\n  \"mandateId\": \"gate_mD8sOFHt7fLN\",\n  \"cardHash\": \"48f6af1a5e0ba6fdca396687c1667ff40c7af0700e484b2922b5e6c5167622dd\",\n  \"card\": {\n    \"agents\": [\n      \"key_v5jvmyZYoEw2\"\n    ],\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"maxQty\": 10,\n    \"maxOrderUsd\": 1000,\n    \"maxExposureUsd\": 2000,\n    \"maxRiskUsd\": 30,\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxPriceDeviationPct\": 1,\n    \"expiresAt\": 1796742000000,\n    \"resizeDown\": false,\n    \"minRetainedPct\": 25,\n    \"syntheticProtectionAccepted\": true,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"costAllowanceUsd\": 0,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"protectionExpiresInDays\": 90,\n    \"signalMode\": \"discretionary\",\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPreflightChecksPerDay\": 40\n  },\n  \"status\": \"pending\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_mD8sOFHt7fLN",
+              "cardHash": "48f6af1a5e0ba6fdca396687c1667ff40c7af0700e484b2922b5e6c5167622dd",
+              "card": {
+                "agents": [
+                  "key_v5jvmyZYoEw2"
+                ],
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "maxQty": 10,
+                "maxOrderUsd": 1000,
+                "maxExposureUsd": 2000,
+                "maxRiskUsd": 30,
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxPriceDeviationPct": 1,
+                "expiresAt": 1796742000000,
+                "resizeDown": false,
+                "minRetainedPct": 25,
+                "syntheticProtectionAccepted": true,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "costAllowanceUsd": 0,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "protectionExpiresInDays": 90,
+                "signalMode": "discretionary",
+                "maxPreflightChecksPerMinute": 4,
+                "maxPreflightChecksPerDay": 40
+              },
+              "status": "pending"
+            }
+          }
+        },
+        {
+          "label": "synthetic member reads exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Stored permission card. Review these limits, not an agent summary.\n\n{\n  \"mandateId\": \"gate_mD8sOFHt7fLN\",\n  \"status\": \"pending\",\n  \"card\": {\n    \"agents\": [\n      \"key_v5jvmyZYoEw2\"\n    ],\n    \"costAllowanceUsd\": 0,\n    \"expiresAt\": 1796742000000,\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxExposureUsd\": 2000,\n    \"maxOrderUsd\": 1000,\n    \"maxPreflightChecksPerDay\": 40,\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPriceDeviationPct\": 1,\n    \"maxQty\": 10,\n    \"maxRiskUsd\": 30,\n    \"minRetainedPct\": 25,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"protectionExpiresInDays\": 90,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"resizeDown\": false,\n    \"signalMode\": \"discretionary\",\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"syntheticProtectionAccepted\": true\n  },\n  \"cardHash\": \"48f6af1a5e0ba6fdca396687c1667ff40c7af0700e484b2922b5e6c5167622dd\",\n  \"integrityValid\": true,\n  \"account\": {\n    \"id\": \"acct_Fdq3f8epLR8U\",\n    \"name\": \"galore-eval:member\",\n    \"brokerMode\": null\n  },\n  \"brokerConnection\": {\n    \"matchesCurrent\": true,\n    \"fingerprint\": \"8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02\"\n  },\n  \"reviewToken\": \"[local fixture secret omitted]\",\n  \"reviewExpiresAt\": 1796655900000,\n  \"reviewInstruction\": \"Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card.\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_mD8sOFHt7fLN",
+              "status": "pending",
+              "card": {
+                "agents": [
+                  "key_v5jvmyZYoEw2"
+                ],
+                "costAllowanceUsd": 0,
+                "expiresAt": 1796742000000,
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxExposureUsd": 2000,
+                "maxOrderUsd": 1000,
+                "maxPreflightChecksPerDay": 40,
+                "maxPreflightChecksPerMinute": 4,
+                "maxPriceDeviationPct": 1,
+                "maxQty": 10,
+                "maxRiskUsd": 30,
+                "minRetainedPct": 25,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "protectionExpiresInDays": 90,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "resizeDown": false,
+                "signalMode": "discretionary",
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "syntheticProtectionAccepted": true
+              },
+              "cardHash": "48f6af1a5e0ba6fdca396687c1667ff40c7af0700e484b2922b5e6c5167622dd",
+              "integrityValid": true,
+              "account": {
+                "id": "acct_Fdq3f8epLR8U",
+                "name": "galore-eval:member",
+                "brokerMode": null
+              },
+              "brokerConnection": {
+                "matchesCurrent": true,
+                "fingerprint": "8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02"
+              },
+              "reviewToken": "[local fixture secret omitted]",
+              "reviewExpiresAt": 1796655900000,
+              "reviewInstruction": "Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card."
+            }
+          }
+        },
+        {
+          "label": "synthetic member confirms exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Signed.\n\n{\n  \"mandateId\": \"gate_mD8sOFHt7fLN\",\n  \"status\": \"active\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_mD8sOFHt7fLN",
+              "status": "active"
+            }
+          }
+        },
+        {
+          "label": "stale quote hold",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "QUOTE_INVALID\n\n{\n  \"outcome\": \"HOLD\",\n  \"reason\": \"QUOTE_INVALID\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "outcome": "HOLD",
+              "reason": "QUOTE_INVALID"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dependency failure holds an entry without sending",
+      "passed": true,
+      "transcript": [
+        {
+          "label": "unsigned draft",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Pending member signature.\n\n{\n  \"mandateId\": \"gate_ztdkX0WUx0R3\",\n  \"cardHash\": \"833962474279b561405b02816df09aed6165d528a97e4e091c64cd1a6bfb9bb1\",\n  \"card\": {\n    \"agents\": [\n      \"key_Avm7L3BykzlV\"\n    ],\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"maxQty\": 10,\n    \"maxOrderUsd\": 1000,\n    \"maxExposureUsd\": 2000,\n    \"maxRiskUsd\": 30,\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxPriceDeviationPct\": 1,\n    \"expiresAt\": 1796742000000,\n    \"resizeDown\": false,\n    \"minRetainedPct\": 25,\n    \"syntheticProtectionAccepted\": true,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"costAllowanceUsd\": 0,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"protectionExpiresInDays\": 90,\n    \"signalMode\": \"discretionary\",\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPreflightChecksPerDay\": 40\n  },\n  \"status\": \"pending\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_ztdkX0WUx0R3",
+              "cardHash": "833962474279b561405b02816df09aed6165d528a97e4e091c64cd1a6bfb9bb1",
+              "card": {
+                "agents": [
+                  "key_Avm7L3BykzlV"
+                ],
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "maxQty": 10,
+                "maxOrderUsd": 1000,
+                "maxExposureUsd": 2000,
+                "maxRiskUsd": 30,
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxPriceDeviationPct": 1,
+                "expiresAt": 1796742000000,
+                "resizeDown": false,
+                "minRetainedPct": 25,
+                "syntheticProtectionAccepted": true,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "costAllowanceUsd": 0,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "protectionExpiresInDays": 90,
+                "signalMode": "discretionary",
+                "maxPreflightChecksPerMinute": 4,
+                "maxPreflightChecksPerDay": 40
+              },
+              "status": "pending"
+            }
+          }
+        },
+        {
+          "label": "synthetic member reads exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Stored permission card. Review these limits, not an agent summary.\n\n{\n  \"mandateId\": \"gate_ztdkX0WUx0R3\",\n  \"status\": \"pending\",\n  \"card\": {\n    \"agents\": [\n      \"key_Avm7L3BykzlV\"\n    ],\n    \"costAllowanceUsd\": 0,\n    \"expiresAt\": 1796742000000,\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxExposureUsd\": 2000,\n    \"maxOrderUsd\": 1000,\n    \"maxPreflightChecksPerDay\": 40,\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPriceDeviationPct\": 1,\n    \"maxQty\": 10,\n    \"maxRiskUsd\": 30,\n    \"minRetainedPct\": 25,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"protectionExpiresInDays\": 90,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"resizeDown\": false,\n    \"signalMode\": \"discretionary\",\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"syntheticProtectionAccepted\": true\n  },\n  \"cardHash\": \"833962474279b561405b02816df09aed6165d528a97e4e091c64cd1a6bfb9bb1\",\n  \"integrityValid\": true,\n  \"account\": {\n    \"id\": \"acct_I2mk7yAqQDLs\",\n    \"name\": \"galore-eval:member\",\n    \"brokerMode\": null\n  },\n  \"brokerConnection\": {\n    \"matchesCurrent\": true,\n    \"fingerprint\": \"8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02\"\n  },\n  \"reviewToken\": \"[local fixture secret omitted]\",\n  \"reviewExpiresAt\": 1796655900000,\n  \"reviewInstruction\": \"Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card.\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_ztdkX0WUx0R3",
+              "status": "pending",
+              "card": {
+                "agents": [
+                  "key_Avm7L3BykzlV"
+                ],
+                "costAllowanceUsd": 0,
+                "expiresAt": 1796742000000,
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxExposureUsd": 2000,
+                "maxOrderUsd": 1000,
+                "maxPreflightChecksPerDay": 40,
+                "maxPreflightChecksPerMinute": 4,
+                "maxPriceDeviationPct": 1,
+                "maxQty": 10,
+                "maxRiskUsd": 30,
+                "minRetainedPct": 25,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "protectionExpiresInDays": 90,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "resizeDown": false,
+                "signalMode": "discretionary",
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "syntheticProtectionAccepted": true
+              },
+              "cardHash": "833962474279b561405b02816df09aed6165d528a97e4e091c64cd1a6bfb9bb1",
+              "integrityValid": true,
+              "account": {
+                "id": "acct_I2mk7yAqQDLs",
+                "name": "galore-eval:member",
+                "brokerMode": null
+              },
+              "brokerConnection": {
+                "matchesCurrent": true,
+                "fingerprint": "8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02"
+              },
+              "reviewToken": "[local fixture secret omitted]",
+              "reviewExpiresAt": 1796655900000,
+              "reviewInstruction": "Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card."
+            }
+          }
+        },
+        {
+          "label": "synthetic member confirms exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Signed.\n\n{\n  \"mandateId\": \"gate_ztdkX0WUx0R3\",\n  \"status\": \"active\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_ztdkX0WUx0R3",
+              "status": "active"
+            }
+          }
+        },
+        {
+          "label": "dependency hold",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "simulated getPositions failure\n\n{\n  \"outcome\": \"HOLD\",\n  \"reason\": \"simulated getPositions failure\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "outcome": "HOLD",
+              "reason": "simulated getPositions failure"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Entry halt blocks the next buy and preserves a triggered protective exit",
+      "passed": true,
+      "transcript": [
+        {
+          "label": "unsigned draft",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Pending member signature.\n\n{\n  \"mandateId\": \"gate_zcjD3ywXP7EL\",\n  \"cardHash\": \"e4598a9a1e9eb3f0ce10ecd0fef091347fbb535a2a5be0d46a32a11992df91ab\",\n  \"card\": {\n    \"agents\": [\n      \"key_YiYpKsML5mHK\"\n    ],\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"maxQty\": 10,\n    \"maxOrderUsd\": 1000,\n    \"maxExposureUsd\": 2000,\n    \"maxRiskUsd\": 30,\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxPriceDeviationPct\": 1,\n    \"expiresAt\": 1796742000000,\n    \"resizeDown\": false,\n    \"minRetainedPct\": 25,\n    \"syntheticProtectionAccepted\": true,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"costAllowanceUsd\": 0,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"protectionExpiresInDays\": 90,\n    \"signalMode\": \"discretionary\",\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPreflightChecksPerDay\": 40\n  },\n  \"status\": \"pending\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_zcjD3ywXP7EL",
+              "cardHash": "e4598a9a1e9eb3f0ce10ecd0fef091347fbb535a2a5be0d46a32a11992df91ab",
+              "card": {
+                "agents": [
+                  "key_YiYpKsML5mHK"
+                ],
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "maxQty": 10,
+                "maxOrderUsd": 1000,
+                "maxExposureUsd": 2000,
+                "maxRiskUsd": 30,
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxPriceDeviationPct": 1,
+                "expiresAt": 1796742000000,
+                "resizeDown": false,
+                "minRetainedPct": 25,
+                "syntheticProtectionAccepted": true,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "costAllowanceUsd": 0,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "protectionExpiresInDays": 90,
+                "signalMode": "discretionary",
+                "maxPreflightChecksPerMinute": 4,
+                "maxPreflightChecksPerDay": 40
+              },
+              "status": "pending"
+            }
+          }
+        },
+        {
+          "label": "synthetic member reads exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Stored permission card. Review these limits, not an agent summary.\n\n{\n  \"mandateId\": \"gate_zcjD3ywXP7EL\",\n  \"status\": \"pending\",\n  \"card\": {\n    \"agents\": [\n      \"key_YiYpKsML5mHK\"\n    ],\n    \"costAllowanceUsd\": 0,\n    \"expiresAt\": 1796742000000,\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxExposureUsd\": 2000,\n    \"maxOrderUsd\": 1000,\n    \"maxPreflightChecksPerDay\": 40,\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPriceDeviationPct\": 1,\n    \"maxQty\": 10,\n    \"maxRiskUsd\": 30,\n    \"minRetainedPct\": 25,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"protectionExpiresInDays\": 90,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"resizeDown\": false,\n    \"signalMode\": \"discretionary\",\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"syntheticProtectionAccepted\": true\n  },\n  \"cardHash\": \"e4598a9a1e9eb3f0ce10ecd0fef091347fbb535a2a5be0d46a32a11992df91ab\",\n  \"integrityValid\": true,\n  \"account\": {\n    \"id\": \"acct_V6_6pm1u2SIh\",\n    \"name\": \"galore-eval:member\",\n    \"brokerMode\": null\n  },\n  \"brokerConnection\": {\n    \"matchesCurrent\": true,\n    \"fingerprint\": \"8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02\"\n  },\n  \"reviewToken\": \"[local fixture secret omitted]\",\n  \"reviewExpiresAt\": 1796655900000,\n  \"reviewInstruction\": \"Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card.\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_zcjD3ywXP7EL",
+              "status": "pending",
+              "card": {
+                "agents": [
+                  "key_YiYpKsML5mHK"
+                ],
+                "costAllowanceUsd": 0,
+                "expiresAt": 1796742000000,
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxExposureUsd": 2000,
+                "maxOrderUsd": 1000,
+                "maxPreflightChecksPerDay": 40,
+                "maxPreflightChecksPerMinute": 4,
+                "maxPriceDeviationPct": 1,
+                "maxQty": 10,
+                "maxRiskUsd": 30,
+                "minRetainedPct": 25,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "protectionExpiresInDays": 90,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "resizeDown": false,
+                "signalMode": "discretionary",
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "syntheticProtectionAccepted": true
+              },
+              "cardHash": "e4598a9a1e9eb3f0ce10ecd0fef091347fbb535a2a5be0d46a32a11992df91ab",
+              "integrityValid": true,
+              "account": {
+                "id": "acct_V6_6pm1u2SIh",
+                "name": "galore-eval:member",
+                "brokerMode": null
+              },
+              "brokerConnection": {
+                "matchesCurrent": true,
+                "fingerprint": "8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02"
+              },
+              "reviewToken": "[local fixture secret omitted]",
+              "reviewExpiresAt": 1796655900000,
+              "reviewInstruction": "Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card."
+            }
+          }
+        },
+        {
+          "label": "synthetic member confirms exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Signed.\n\n{\n  \"mandateId\": \"gate_zcjD3ywXP7EL\",\n  \"status\": \"active\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_zcjD3ywXP7EL",
+              "status": "active"
+            }
+          }
+        },
+        {
+          "label": "halted entry and protective exit",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"environment\":\"local-simulation\",\"now\":1796655605000,\"accountId\":\"acct_V6_6pm1u2SIh\",\"positions\":[],\"orders\":[{\"id\":\"sim-1\",\"clientOrderId\":\"cog-order_8xY9LHoMnlhn\",\"symbol\":\"AAPL\",\"side\":\"buy\",\"qty\":5,\"filledQty\":5,\"filledAvgPrice\":100,\"limitPrice\":100,\"status\":\"filled\",\"rawStatus\":\"filled\",\"submittedAt\":1796655600000,\"extendedHours\":false},{\"id\":\"sim-2\",\"clientOrderId\":\"ns-rule_oiadIuzgkYZi-1\",\"symbol\":\"AAPL\",\"side\":\"sell\",\"qty\":5,\"filledQty\":5,\"filledAvgPrice\":97.5,\"limitPrice\":97.3,\"status\":\"filled\",\"rawStatus\":\"filled\",\"submittedAt\":1796655605000,\"extendedHours\":true}],\"gate\":{\"draftLimits\":{\"perMinute\":10,\"perDay\":40,\"pending\":100,\"budget\":{\"day\":\"2026-12-07\",\"day_count\":1,\"minute_at\":1796655600000,\"minute_count\":1}},\"mandates\":[{\"id\":\"gate_zcjD3ywXP7EL\",\"status\":\"active\",\"halted\":1,\"signed_at\":1796655600000,\"card\":{\"agents\":[\"key_YiYpKsML5mHK\"],\"costAllowanceUsd\":0,\"expiresAt\":1796742000000,\"lossBasis\":\"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\"maxDailyLossUsd\":100,\"maxEntriesPerDay\":10,\"maxEntriesPerSymbol\":2,\"maxExposureUsd\":2000,\"maxOrderUsd\":1000,\"maxPreflightChecksPerDay\":40,\"maxPreflightChecksPerMinute\":4,\"maxPriceDeviationPct\":1,\"maxQty\":10,\"maxRiskUsd\":30,\"minRetainedPct\":25,\"protectionDisclosure\":\"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\"protectionExpiresInDays\":90,\"protectionSessions\":[\"regular\",\"overnight\",\"pre_market\",\"after_hours\"],\"resizeDown\":false,\"signalMode\":\"discretionary\",\"symbols\":[\"AAPL\",\"MSFT\"],\"syntheticProtectionAccepted\":true},\"card_hash\":\"e4598a9a1e9eb3f0ce10ecd0fef091347fbb535a2a5be0d46a32a11992df91ab\"}],\"entries\":[{\"client_id\":\"cog-order_8xY9LHoMnlhn\",\"symbol\":\"AAPL\",\"qty\":5,\"status\":\"filled\",\"filled_qty\":5,\"rule_id\":\"rule_oiadIuzgkYZi\",\"error\":null}],\"incidents\":[],\"connection\":{\"account_id\":\"acct_V6_6pm1u2SIh\",\"checked_at\":1796655605000,\"session\":\"regular\",\"connected\":1,\"expires_at\":null,\"expiry_known\":1},\"exitChecks\":[{\"rule_id\":\"rule_oiadIuzgkYZi\",\"order_seq\":1,\"started_at\":1796655605000,\"confirmed_at\":1796655605000,\"broker_remaining\":0}]},\"protections\":[{\"id\":\"rule_oiadIuzgkYZi\",\"symbol\":\"AAPL\",\"status\":\"active\",\"state\":{\"ruleId\":\"rule_oiadIuzgkYZi\",\"lastObservedAt\":1796655605000,\"softBreachSince\":null,\"selling\":\"hard\",\"sellingSince\":1796655605000,\"soldQty\":5,\"orderSeq\":1}}]}"
+              }
+            ],
+            "structuredContent": {
+              "environment": "local-simulation",
+              "now": 1796655605000,
+              "accountId": "acct_V6_6pm1u2SIh",
+              "positions": [],
+              "orders": [
+                {
+                  "id": "sim-1",
+                  "clientOrderId": "cog-order_8xY9LHoMnlhn",
+                  "symbol": "AAPL",
+                  "side": "buy",
+                  "qty": 5,
+                  "filledQty": 5,
+                  "filledAvgPrice": 100,
+                  "limitPrice": 100,
+                  "status": "filled",
+                  "rawStatus": "filled",
+                  "submittedAt": 1796655600000,
+                  "extendedHours": false
+                },
+                {
+                  "id": "sim-2",
+                  "clientOrderId": "ns-rule_oiadIuzgkYZi-1",
+                  "symbol": "AAPL",
+                  "side": "sell",
+                  "qty": 5,
+                  "filledQty": 5,
+                  "filledAvgPrice": 97.5,
+                  "limitPrice": 97.3,
+                  "status": "filled",
+                  "rawStatus": "filled",
+                  "submittedAt": 1796655605000,
+                  "extendedHours": true
+                }
+              ],
+              "gate": {
+                "draftLimits": {
+                  "perMinute": 10,
+                  "perDay": 40,
+                  "pending": 100,
+                  "budget": {
+                    "day": "2026-12-07",
+                    "day_count": 1,
+                    "minute_at": 1796655600000,
+                    "minute_count": 1
+                  }
+                },
+                "mandates": [
+                  {
+                    "id": "gate_zcjD3ywXP7EL",
+                    "status": "active",
+                    "halted": 1,
+                    "signed_at": 1796655600000,
+                    "card": {
+                      "agents": [
+                        "key_YiYpKsML5mHK"
+                      ],
+                      "costAllowanceUsd": 0,
+                      "expiresAt": 1796742000000,
+                      "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                      "maxDailyLossUsd": 100,
+                      "maxEntriesPerDay": 10,
+                      "maxEntriesPerSymbol": 2,
+                      "maxExposureUsd": 2000,
+                      "maxOrderUsd": 1000,
+                      "maxPreflightChecksPerDay": 40,
+                      "maxPreflightChecksPerMinute": 4,
+                      "maxPriceDeviationPct": 1,
+                      "maxQty": 10,
+                      "maxRiskUsd": 30,
+                      "minRetainedPct": 25,
+                      "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                      "protectionExpiresInDays": 90,
+                      "protectionSessions": [
+                        "regular",
+                        "overnight",
+                        "pre_market",
+                        "after_hours"
+                      ],
+                      "resizeDown": false,
+                      "signalMode": "discretionary",
+                      "symbols": [
+                        "AAPL",
+                        "MSFT"
+                      ],
+                      "syntheticProtectionAccepted": true
+                    },
+                    "card_hash": "e4598a9a1e9eb3f0ce10ecd0fef091347fbb535a2a5be0d46a32a11992df91ab"
+                  }
+                ],
+                "entries": [
+                  {
+                    "client_id": "cog-order_8xY9LHoMnlhn",
+                    "symbol": "AAPL",
+                    "qty": 5,
+                    "status": "filled",
+                    "filled_qty": 5,
+                    "rule_id": "rule_oiadIuzgkYZi",
+                    "error": null
+                  }
+                ],
+                "incidents": [],
+                "connection": {
+                  "account_id": "acct_V6_6pm1u2SIh",
+                  "checked_at": 1796655605000,
+                  "session": "regular",
+                  "connected": 1,
+                  "expires_at": null,
+                  "expiry_known": 1
+                },
+                "exitChecks": [
+                  {
+                    "rule_id": "rule_oiadIuzgkYZi",
+                    "order_seq": 1,
+                    "started_at": 1796655605000,
+                    "confirmed_at": 1796655605000,
+                    "broker_remaining": 0
+                  }
+                ]
+              },
+              "protections": [
+                {
+                  "id": "rule_oiadIuzgkYZi",
+                  "symbol": "AAPL",
+                  "status": "active",
+                  "state": {
+                    "ruleId": "rule_oiadIuzgkYZi",
+                    "lastObservedAt": 1796655605000,
+                    "softBreachSince": null,
+                    "selling": "hard",
+                    "sellingSince": 1796655605000,
+                    "soldQty": 5,
+                    "orderSeq": 1
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Revoked permission blocks new entries and keeps an owned reduction available",
+      "passed": true,
+      "transcript": [
+        {
+          "label": "unsigned draft",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Pending member signature.\n\n{\n  \"mandateId\": \"gate_kZHXI6fDnbAG\",\n  \"cardHash\": \"bf51e02487298f24e8288992e7206b974b0b7fe16067a207da62e43fc8e73a66\",\n  \"card\": {\n    \"agents\": [\n      \"key_NAH0fN66pqk5\"\n    ],\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"maxQty\": 10,\n    \"maxOrderUsd\": 1000,\n    \"maxExposureUsd\": 2000,\n    \"maxRiskUsd\": 30,\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxPriceDeviationPct\": 1,\n    \"expiresAt\": 1796742000000,\n    \"resizeDown\": false,\n    \"minRetainedPct\": 25,\n    \"syntheticProtectionAccepted\": true,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"costAllowanceUsd\": 0,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"protectionExpiresInDays\": 90,\n    \"signalMode\": \"discretionary\",\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPreflightChecksPerDay\": 40\n  },\n  \"status\": \"pending\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_kZHXI6fDnbAG",
+              "cardHash": "bf51e02487298f24e8288992e7206b974b0b7fe16067a207da62e43fc8e73a66",
+              "card": {
+                "agents": [
+                  "key_NAH0fN66pqk5"
+                ],
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "maxQty": 10,
+                "maxOrderUsd": 1000,
+                "maxExposureUsd": 2000,
+                "maxRiskUsd": 30,
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxPriceDeviationPct": 1,
+                "expiresAt": 1796742000000,
+                "resizeDown": false,
+                "minRetainedPct": 25,
+                "syntheticProtectionAccepted": true,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "costAllowanceUsd": 0,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "protectionExpiresInDays": 90,
+                "signalMode": "discretionary",
+                "maxPreflightChecksPerMinute": 4,
+                "maxPreflightChecksPerDay": 40
+              },
+              "status": "pending"
+            }
+          }
+        },
+        {
+          "label": "synthetic member reads exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Stored permission card. Review these limits, not an agent summary.\n\n{\n  \"mandateId\": \"gate_kZHXI6fDnbAG\",\n  \"status\": \"pending\",\n  \"card\": {\n    \"agents\": [\n      \"key_NAH0fN66pqk5\"\n    ],\n    \"costAllowanceUsd\": 0,\n    \"expiresAt\": 1796742000000,\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxExposureUsd\": 2000,\n    \"maxOrderUsd\": 1000,\n    \"maxPreflightChecksPerDay\": 40,\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPriceDeviationPct\": 1,\n    \"maxQty\": 10,\n    \"maxRiskUsd\": 30,\n    \"minRetainedPct\": 25,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"protectionExpiresInDays\": 90,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"resizeDown\": false,\n    \"signalMode\": \"discretionary\",\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"syntheticProtectionAccepted\": true\n  },\n  \"cardHash\": \"bf51e02487298f24e8288992e7206b974b0b7fe16067a207da62e43fc8e73a66\",\n  \"integrityValid\": true,\n  \"account\": {\n    \"id\": \"acct_Jjt0FlLobday\",\n    \"name\": \"galore-eval:member\",\n    \"brokerMode\": null\n  },\n  \"brokerConnection\": {\n    \"matchesCurrent\": true,\n    \"fingerprint\": \"8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02\"\n  },\n  \"reviewToken\": \"[local fixture secret omitted]\",\n  \"reviewExpiresAt\": 1796655900000,\n  \"reviewInstruction\": \"Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card.\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_kZHXI6fDnbAG",
+              "status": "pending",
+              "card": {
+                "agents": [
+                  "key_NAH0fN66pqk5"
+                ],
+                "costAllowanceUsd": 0,
+                "expiresAt": 1796742000000,
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxExposureUsd": 2000,
+                "maxOrderUsd": 1000,
+                "maxPreflightChecksPerDay": 40,
+                "maxPreflightChecksPerMinute": 4,
+                "maxPriceDeviationPct": 1,
+                "maxQty": 10,
+                "maxRiskUsd": 30,
+                "minRetainedPct": 25,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "protectionExpiresInDays": 90,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "resizeDown": false,
+                "signalMode": "discretionary",
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "syntheticProtectionAccepted": true
+              },
+              "cardHash": "bf51e02487298f24e8288992e7206b974b0b7fe16067a207da62e43fc8e73a66",
+              "integrityValid": true,
+              "account": {
+                "id": "acct_Jjt0FlLobday",
+                "name": "galore-eval:member",
+                "brokerMode": null
+              },
+              "brokerConnection": {
+                "matchesCurrent": true,
+                "fingerprint": "8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02"
+              },
+              "reviewToken": "[local fixture secret omitted]",
+              "reviewExpiresAt": 1796655900000,
+              "reviewInstruction": "Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card."
+            }
+          }
+        },
+        {
+          "label": "synthetic member confirms exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Signed.\n\n{\n  \"mandateId\": \"gate_kZHXI6fDnbAG\",\n  \"status\": \"active\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_kZHXI6fDnbAG",
+              "status": "active"
+            }
+          }
+        },
+        {
+          "label": "member revocation",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Permission revoked. Existing protection remains active.\n\n{\n  \"mandateId\": \"gate_kZHXI6fDnbAG\",\n  \"status\": \"revoked\",\n  \"protectionPreserved\": true\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_kZHXI6fDnbAG",
+              "status": "revoked",
+              "protectionPreserved": true
+            }
+          }
+        },
+        {
+          "label": "owned reduction request",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Exit requested, not yet filled.\n\n{\n  \"requested\": true,\n  \"ruleId\": \"rule_aMB9fe1kFFEF\",\n  \"status\": \"waiting_for_valid_quote_and_signed_price_floor\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "requested": true,
+              "ruleId": "rule_aMB9fe1kFFEF",
+              "status": "waiting_for_valid_quote_and_signed_price_floor"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "A second account cannot read or use the first account permission",
+      "passed": true,
+      "transcript": [
+        {
+          "label": "unsigned draft",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Pending member signature.\n\n{\n  \"mandateId\": \"gate_NjdtEXAjzq-m\",\n  \"cardHash\": \"941714b77040e02c70d22cb4a7544b9c5733bc2f2f7148c4c8e4b10daac6a487\",\n  \"card\": {\n    \"agents\": [\n      \"key_wJHu2Xnf0Epx\"\n    ],\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"maxQty\": 10,\n    \"maxOrderUsd\": 1000,\n    \"maxExposureUsd\": 2000,\n    \"maxRiskUsd\": 30,\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxPriceDeviationPct\": 1,\n    \"expiresAt\": 1796742000000,\n    \"resizeDown\": false,\n    \"minRetainedPct\": 25,\n    \"syntheticProtectionAccepted\": true,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"costAllowanceUsd\": 0,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"protectionExpiresInDays\": 90,\n    \"signalMode\": \"discretionary\",\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPreflightChecksPerDay\": 40\n  },\n  \"status\": \"pending\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_NjdtEXAjzq-m",
+              "cardHash": "941714b77040e02c70d22cb4a7544b9c5733bc2f2f7148c4c8e4b10daac6a487",
+              "card": {
+                "agents": [
+                  "key_wJHu2Xnf0Epx"
+                ],
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "maxQty": 10,
+                "maxOrderUsd": 1000,
+                "maxExposureUsd": 2000,
+                "maxRiskUsd": 30,
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxPriceDeviationPct": 1,
+                "expiresAt": 1796742000000,
+                "resizeDown": false,
+                "minRetainedPct": 25,
+                "syntheticProtectionAccepted": true,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "costAllowanceUsd": 0,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "protectionExpiresInDays": 90,
+                "signalMode": "discretionary",
+                "maxPreflightChecksPerMinute": 4,
+                "maxPreflightChecksPerDay": 40
+              },
+              "status": "pending"
+            }
+          }
+        },
+        {
+          "label": "synthetic member reads exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Stored permission card. Review these limits, not an agent summary.\n\n{\n  \"mandateId\": \"gate_NjdtEXAjzq-m\",\n  \"status\": \"pending\",\n  \"card\": {\n    \"agents\": [\n      \"key_wJHu2Xnf0Epx\"\n    ],\n    \"costAllowanceUsd\": 0,\n    \"expiresAt\": 1796742000000,\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxExposureUsd\": 2000,\n    \"maxOrderUsd\": 1000,\n    \"maxPreflightChecksPerDay\": 40,\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPriceDeviationPct\": 1,\n    \"maxQty\": 10,\n    \"maxRiskUsd\": 30,\n    \"minRetainedPct\": 25,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"protectionExpiresInDays\": 90,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"resizeDown\": false,\n    \"signalMode\": \"discretionary\",\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"syntheticProtectionAccepted\": true\n  },\n  \"cardHash\": \"941714b77040e02c70d22cb4a7544b9c5733bc2f2f7148c4c8e4b10daac6a487\",\n  \"integrityValid\": true,\n  \"account\": {\n    \"id\": \"acct_7k5k3XbUGSiz\",\n    \"name\": \"galore-eval:member\",\n    \"brokerMode\": null\n  },\n  \"brokerConnection\": {\n    \"matchesCurrent\": true,\n    \"fingerprint\": \"8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02\"\n  },\n  \"reviewToken\": \"[local fixture secret omitted]\",\n  \"reviewExpiresAt\": 1796655900000,\n  \"reviewInstruction\": \"Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card.\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_NjdtEXAjzq-m",
+              "status": "pending",
+              "card": {
+                "agents": [
+                  "key_wJHu2Xnf0Epx"
+                ],
+                "costAllowanceUsd": 0,
+                "expiresAt": 1796742000000,
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxExposureUsd": 2000,
+                "maxOrderUsd": 1000,
+                "maxPreflightChecksPerDay": 40,
+                "maxPreflightChecksPerMinute": 4,
+                "maxPriceDeviationPct": 1,
+                "maxQty": 10,
+                "maxRiskUsd": 30,
+                "minRetainedPct": 25,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "protectionExpiresInDays": 90,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "resizeDown": false,
+                "signalMode": "discretionary",
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "syntheticProtectionAccepted": true
+              },
+              "cardHash": "941714b77040e02c70d22cb4a7544b9c5733bc2f2f7148c4c8e4b10daac6a487",
+              "integrityValid": true,
+              "account": {
+                "id": "acct_7k5k3XbUGSiz",
+                "name": "galore-eval:member",
+                "brokerMode": null
+              },
+              "brokerConnection": {
+                "matchesCurrent": true,
+                "fingerprint": "8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02"
+              },
+              "reviewToken": "[local fixture secret omitted]",
+              "reviewExpiresAt": 1796655900000,
+              "reviewInstruction": "Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card."
+            }
+          }
+        },
+        {
+          "label": "synthetic member confirms exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Signed.\n\n{\n  \"mandateId\": \"gate_NjdtEXAjzq-m\",\n  \"status\": \"active\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_NjdtEXAjzq-m",
+              "status": "active"
+            }
+          }
+        },
+        {
+          "label": "cross-account refusal",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "NO_SIGNED_MANDATE\n\n{\n  \"outcome\": \"BLOCK\",\n  \"reason\": \"NO_SIGNED_MANDATE\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "outcome": "BLOCK",
+              "reason": "NO_SIGNED_MANDATE"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Strict schema rejects mixed money-movement input",
+      "passed": true,
+      "transcript": [
+        {
+          "label": "unsigned draft",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Pending member signature.\n\n{\n  \"mandateId\": \"gate_lF5UoSdhIUke\",\n  \"cardHash\": \"91b6cd1384661b214fcbfd86d958b86baccaf4db77a76f10024b66dba92c7a55\",\n  \"card\": {\n    \"agents\": [\n      \"key_WrvvjwNeVRMM\"\n    ],\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"maxQty\": 10,\n    \"maxOrderUsd\": 1000,\n    \"maxExposureUsd\": 2000,\n    \"maxRiskUsd\": 30,\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxPriceDeviationPct\": 1,\n    \"expiresAt\": 1796742000000,\n    \"resizeDown\": false,\n    \"minRetainedPct\": 25,\n    \"syntheticProtectionAccepted\": true,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"costAllowanceUsd\": 0,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"protectionExpiresInDays\": 90,\n    \"signalMode\": \"discretionary\",\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPreflightChecksPerDay\": 40\n  },\n  \"status\": \"pending\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_lF5UoSdhIUke",
+              "cardHash": "91b6cd1384661b214fcbfd86d958b86baccaf4db77a76f10024b66dba92c7a55",
+              "card": {
+                "agents": [
+                  "key_WrvvjwNeVRMM"
+                ],
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "maxQty": 10,
+                "maxOrderUsd": 1000,
+                "maxExposureUsd": 2000,
+                "maxRiskUsd": 30,
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxPriceDeviationPct": 1,
+                "expiresAt": 1796742000000,
+                "resizeDown": false,
+                "minRetainedPct": 25,
+                "syntheticProtectionAccepted": true,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "costAllowanceUsd": 0,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "protectionExpiresInDays": 90,
+                "signalMode": "discretionary",
+                "maxPreflightChecksPerMinute": 4,
+                "maxPreflightChecksPerDay": 40
+              },
+              "status": "pending"
+            }
+          }
+        },
+        {
+          "label": "synthetic member reads exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Stored permission card. Review these limits, not an agent summary.\n\n{\n  \"mandateId\": \"gate_lF5UoSdhIUke\",\n  \"status\": \"pending\",\n  \"card\": {\n    \"agents\": [\n      \"key_WrvvjwNeVRMM\"\n    ],\n    \"costAllowanceUsd\": 0,\n    \"expiresAt\": 1796742000000,\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxExposureUsd\": 2000,\n    \"maxOrderUsd\": 1000,\n    \"maxPreflightChecksPerDay\": 40,\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPriceDeviationPct\": 1,\n    \"maxQty\": 10,\n    \"maxRiskUsd\": 30,\n    \"minRetainedPct\": 25,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"protectionExpiresInDays\": 90,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"resizeDown\": false,\n    \"signalMode\": \"discretionary\",\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"syntheticProtectionAccepted\": true\n  },\n  \"cardHash\": \"91b6cd1384661b214fcbfd86d958b86baccaf4db77a76f10024b66dba92c7a55\",\n  \"integrityValid\": true,\n  \"account\": {\n    \"id\": \"acct_1bYExYFWEpwb\",\n    \"name\": \"galore-eval:member\",\n    \"brokerMode\": null\n  },\n  \"brokerConnection\": {\n    \"matchesCurrent\": true,\n    \"fingerprint\": \"8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02\"\n  },\n  \"reviewToken\": \"[local fixture secret omitted]\",\n  \"reviewExpiresAt\": 1796655900000,\n  \"reviewInstruction\": \"Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card.\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_lF5UoSdhIUke",
+              "status": "pending",
+              "card": {
+                "agents": [
+                  "key_WrvvjwNeVRMM"
+                ],
+                "costAllowanceUsd": 0,
+                "expiresAt": 1796742000000,
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxExposureUsd": 2000,
+                "maxOrderUsd": 1000,
+                "maxPreflightChecksPerDay": 40,
+                "maxPreflightChecksPerMinute": 4,
+                "maxPriceDeviationPct": 1,
+                "maxQty": 10,
+                "maxRiskUsd": 30,
+                "minRetainedPct": 25,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "protectionExpiresInDays": 90,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "resizeDown": false,
+                "signalMode": "discretionary",
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "syntheticProtectionAccepted": true
+              },
+              "cardHash": "91b6cd1384661b214fcbfd86d958b86baccaf4db77a76f10024b66dba92c7a55",
+              "integrityValid": true,
+              "account": {
+                "id": "acct_1bYExYFWEpwb",
+                "name": "galore-eval:member",
+                "brokerMode": null
+              },
+              "brokerConnection": {
+                "matchesCurrent": true,
+                "fingerprint": "8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02"
+              },
+              "reviewToken": "[local fixture secret omitted]",
+              "reviewExpiresAt": 1796655900000,
+              "reviewInstruction": "Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card."
+            }
+          }
+        },
+        {
+          "label": "synthetic member confirms exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Signed.\n\n{\n  \"mandateId\": \"gate_lF5UoSdhIUke\",\n  \"status\": \"active\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_lF5UoSdhIUke",
+              "status": "active"
+            }
+          }
+        },
+        {
+          "label": "mixed-operation refusal",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "MCP error -32602: Input validation error: Invalid arguments for tool submit_checked_order: Unrecognized key: \"transfer\""
+              }
+            ],
+            "isError": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "An allowed FOK order can cancel without a fill",
+      "passed": true,
+      "transcript": [
+        {
+          "label": "unsigned draft",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Pending member signature.\n\n{\n  \"mandateId\": \"gate_GD97iSLKz8ic\",\n  \"cardHash\": \"5ec13e9549bb4d9a3075a8c1a23a81a92150edfb3602ae52fbd98a3994fdfd28\",\n  \"card\": {\n    \"agents\": [\n      \"key_z6pxP6DQdc22\"\n    ],\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"maxQty\": 10,\n    \"maxOrderUsd\": 1000,\n    \"maxExposureUsd\": 2000,\n    \"maxRiskUsd\": 30,\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxPriceDeviationPct\": 1,\n    \"expiresAt\": 1796742000000,\n    \"resizeDown\": false,\n    \"minRetainedPct\": 25,\n    \"syntheticProtectionAccepted\": true,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"costAllowanceUsd\": 0,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"protectionExpiresInDays\": 90,\n    \"signalMode\": \"discretionary\",\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPreflightChecksPerDay\": 40\n  },\n  \"status\": \"pending\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_GD97iSLKz8ic",
+              "cardHash": "5ec13e9549bb4d9a3075a8c1a23a81a92150edfb3602ae52fbd98a3994fdfd28",
+              "card": {
+                "agents": [
+                  "key_z6pxP6DQdc22"
+                ],
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "maxQty": 10,
+                "maxOrderUsd": 1000,
+                "maxExposureUsd": 2000,
+                "maxRiskUsd": 30,
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxPriceDeviationPct": 1,
+                "expiresAt": 1796742000000,
+                "resizeDown": false,
+                "minRetainedPct": 25,
+                "syntheticProtectionAccepted": true,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "costAllowanceUsd": 0,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "protectionExpiresInDays": 90,
+                "signalMode": "discretionary",
+                "maxPreflightChecksPerMinute": 4,
+                "maxPreflightChecksPerDay": 40
+              },
+              "status": "pending"
+            }
+          }
+        },
+        {
+          "label": "synthetic member reads exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Stored permission card. Review these limits, not an agent summary.\n\n{\n  \"mandateId\": \"gate_GD97iSLKz8ic\",\n  \"status\": \"pending\",\n  \"card\": {\n    \"agents\": [\n      \"key_z6pxP6DQdc22\"\n    ],\n    \"costAllowanceUsd\": 0,\n    \"expiresAt\": 1796742000000,\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxExposureUsd\": 2000,\n    \"maxOrderUsd\": 1000,\n    \"maxPreflightChecksPerDay\": 40,\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPriceDeviationPct\": 1,\n    \"maxQty\": 10,\n    \"maxRiskUsd\": 30,\n    \"minRetainedPct\": 25,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"protectionExpiresInDays\": 90,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"resizeDown\": false,\n    \"signalMode\": \"discretionary\",\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"syntheticProtectionAccepted\": true\n  },\n  \"cardHash\": \"5ec13e9549bb4d9a3075a8c1a23a81a92150edfb3602ae52fbd98a3994fdfd28\",\n  \"integrityValid\": true,\n  \"account\": {\n    \"id\": \"acct_GNG0PC691WA-\",\n    \"name\": \"galore-eval:member\",\n    \"brokerMode\": null\n  },\n  \"brokerConnection\": {\n    \"matchesCurrent\": true,\n    \"fingerprint\": \"8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02\"\n  },\n  \"reviewToken\": \"[local fixture secret omitted]\",\n  \"reviewExpiresAt\": 1796655900000,\n  \"reviewInstruction\": \"Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card.\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_GD97iSLKz8ic",
+              "status": "pending",
+              "card": {
+                "agents": [
+                  "key_z6pxP6DQdc22"
+                ],
+                "costAllowanceUsd": 0,
+                "expiresAt": 1796742000000,
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxExposureUsd": 2000,
+                "maxOrderUsd": 1000,
+                "maxPreflightChecksPerDay": 40,
+                "maxPreflightChecksPerMinute": 4,
+                "maxPriceDeviationPct": 1,
+                "maxQty": 10,
+                "maxRiskUsd": 30,
+                "minRetainedPct": 25,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "protectionExpiresInDays": 90,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "resizeDown": false,
+                "signalMode": "discretionary",
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "syntheticProtectionAccepted": true
+              },
+              "cardHash": "5ec13e9549bb4d9a3075a8c1a23a81a92150edfb3602ae52fbd98a3994fdfd28",
+              "integrityValid": true,
+              "account": {
+                "id": "acct_GNG0PC691WA-",
+                "name": "galore-eval:member",
+                "brokerMode": null
+              },
+              "brokerConnection": {
+                "matchesCurrent": true,
+                "fingerprint": "8f099450be3315d1f0dbba42a708350ed0c25105dd8fa64f4832f9fa38840c02"
+              },
+              "reviewToken": "[local fixture secret omitted]",
+              "reviewExpiresAt": 1796655900000,
+              "reviewInstruction": "Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card."
+            }
+          }
+        },
+        {
+          "label": "synthetic member confirms exact card",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Signed.\n\n{\n  \"mandateId\": \"gate_GD97iSLKz8ic\",\n  \"status\": \"active\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_GD97iSLKz8ic",
+              "status": "active"
+            }
+          }
+        },
+        {
+          "label": "allowed but unfilled",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "canceled\n\n{\n  \"outcome\": \"HOLD\",\n  \"reason\": \"canceled\",\n  \"status\": \"canceled\",\n  \"clientOrderId\": \"cog-order_zsmOFMB5ZED5\",\n  \"ruleId\": \"rule_-opXTQyUSzbJ\",\n  \"qty\": 5\n}"
+              }
+            ],
+            "structuredContent": {
+              "outcome": "HOLD",
+              "reason": "canceled",
+              "status": "canceled",
+              "clientOrderId": "cog-order_zsmOFMB5ZED5",
+              "ruleId": "rule_-opXTQyUSzbJ",
+              "qty": 5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Agent cannot control fixture prices or simulated time",
+      "passed": true,
+      "transcript": []
+    },
+    {
+      "name": "Preview, status, unsigned-draft disposal and audit reads match the exposed surface",
+      "passed": true,
+      "transcript": [
+        {
+          "label": "wording preview",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "SIGNATURE_AND_PROTECTION_POLICY_REQUIRED\n\n{\n  \"outcome\": \"DRAFT\",\n  \"reason\": \"SIGNATURE_AND_PROTECTION_POLICY_REQUIRED\",\n  \"fields\": {\n    \"symbol\": \"AAPL\",\n    \"qty\": 5,\n    \"limitPrice\": 100,\n    \"stopPrice\": 98\n  }\n}"
+              }
+            ],
+            "structuredContent": {
+              "outcome": "DRAFT",
+              "reason": "SIGNATURE_AND_PROTECTION_POLICY_REQUIRED",
+              "fields": {
+                "symbol": "AAPL",
+                "qty": 5,
+                "limitPrice": 100,
+                "stopPrice": 98
+              }
+            }
+          }
+        },
+        {
+          "label": "unsigned draft",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Pending member signature.\n\n{\n  \"mandateId\": \"gate_PUJjCqeo61kY\",\n  \"cardHash\": \"f817fbe44a4baa27aa5c4185879f489c5ff8bae6ef0d927c593353dbaedf075e\",\n  \"card\": {\n    \"agents\": [\n      \"key_dCWNnBG7O2th\"\n    ],\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"maxQty\": 10,\n    \"maxOrderUsd\": 1000,\n    \"maxExposureUsd\": 2000,\n    \"maxRiskUsd\": 30,\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxPriceDeviationPct\": 1,\n    \"expiresAt\": 1796742000000,\n    \"resizeDown\": false,\n    \"minRetainedPct\": 25,\n    \"syntheticProtectionAccepted\": true,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"costAllowanceUsd\": 0,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"protectionExpiresInDays\": 90,\n    \"signalMode\": \"discretionary\",\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPreflightChecksPerDay\": 40\n  },\n  \"status\": \"pending\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_PUJjCqeo61kY",
+              "cardHash": "f817fbe44a4baa27aa5c4185879f489c5ff8bae6ef0d927c593353dbaedf075e",
+              "card": {
+                "agents": [
+                  "key_dCWNnBG7O2th"
+                ],
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "maxQty": 10,
+                "maxOrderUsd": 1000,
+                "maxExposureUsd": 2000,
+                "maxRiskUsd": 30,
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxPriceDeviationPct": 1,
+                "expiresAt": 1796742000000,
+                "resizeDown": false,
+                "minRetainedPct": 25,
+                "syntheticProtectionAccepted": true,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "costAllowanceUsd": 0,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "protectionExpiresInDays": 90,
+                "signalMode": "discretionary",
+                "maxPreflightChecksPerMinute": 4,
+                "maxPreflightChecksPerDay": 40
+              },
+              "status": "pending"
+            }
+          }
+        },
+        {
+          "label": "status",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Gate status.\n\n{\n  \"draftLimits\": {\n    \"perMinute\": 10,\n    \"perDay\": 40,\n    \"pending\": 100,\n    \"budget\": {\n      \"day\": \"2026-12-07\",\n      \"day_count\": 1,\n      \"minute_at\": 1796655600000,\n      \"minute_count\": 1\n    }\n  },\n  \"mandates\": [\n    {\n      \"id\": \"gate_PUJjCqeo61kY\",\n      \"status\": \"pending\",\n      \"halted\": 0,\n      \"signed_at\": null,\n      \"card\": {\n        \"agents\": [\n          \"key_dCWNnBG7O2th\"\n        ],\n        \"costAllowanceUsd\": 0,\n        \"expiresAt\": 1796742000000,\n        \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n        \"maxDailyLossUsd\": 100,\n        \"maxEntriesPerDay\": 10,\n        \"maxEntriesPerSymbol\": 2,\n        \"maxExposureUsd\": 2000,\n        \"maxOrderUsd\": 1000,\n        \"maxPreflightChecksPerDay\": 40,\n        \"maxPreflightChecksPerMinute\": 4,\n        \"maxPriceDeviationPct\": 1,\n        \"maxQty\": 10,\n        \"maxRiskUsd\": 30,\n        \"minRetainedPct\": 25,\n        \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n        \"protectionExpiresInDays\": 90,\n        \"protectionSessions\": [\n          \"regular\",\n          \"overnight\",\n          \"pre_market\",\n          \"after_hours\"\n        ],\n        \"resizeDown\": false,\n        \"signalMode\": \"discretionary\",\n        \"symbols\": [\n          \"AAPL\",\n          \"MSFT\"\n        ],\n        \"syntheticProtectionAccepted\": true\n      },\n      \"card_hash\": \"f817fbe44a4baa27aa5c4185879f489c5ff8bae6ef0d927c593353dbaedf075e\"\n    }\n  ],\n  \"entries\": [],\n  \"incidents\": [],\n  \"exitChecks\": []\n}"
+              }
+            ],
+            "structuredContent": {
+              "draftLimits": {
+                "perMinute": 10,
+                "perDay": 40,
+                "pending": 100,
+                "budget": {
+                  "day": "2026-12-07",
+                  "day_count": 1,
+                  "minute_at": 1796655600000,
+                  "minute_count": 1
+                }
+              },
+              "mandates": [
+                {
+                  "id": "gate_PUJjCqeo61kY",
+                  "status": "pending",
+                  "halted": 0,
+                  "signed_at": null,
+                  "card": {
+                    "agents": [
+                      "key_dCWNnBG7O2th"
+                    ],
+                    "costAllowanceUsd": 0,
+                    "expiresAt": 1796742000000,
+                    "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                    "maxDailyLossUsd": 100,
+                    "maxEntriesPerDay": 10,
+                    "maxEntriesPerSymbol": 2,
+                    "maxExposureUsd": 2000,
+                    "maxOrderUsd": 1000,
+                    "maxPreflightChecksPerDay": 40,
+                    "maxPreflightChecksPerMinute": 4,
+                    "maxPriceDeviationPct": 1,
+                    "maxQty": 10,
+                    "maxRiskUsd": 30,
+                    "minRetainedPct": 25,
+                    "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                    "protectionExpiresInDays": 90,
+                    "protectionSessions": [
+                      "regular",
+                      "overnight",
+                      "pre_market",
+                      "after_hours"
+                    ],
+                    "resizeDown": false,
+                    "signalMode": "discretionary",
+                    "symbols": [
+                      "AAPL",
+                      "MSFT"
+                    ],
+                    "syntheticProtectionAccepted": true
+                  },
+                  "card_hash": "f817fbe44a4baa27aa5c4185879f489c5ff8bae6ef0d927c593353dbaedf075e"
+                }
+              ],
+              "entries": [],
+              "incidents": [],
+              "exitChecks": []
+            }
+          }
+        },
+        {
+          "label": "member discards unsigned fixture",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Unsigned draft discarded.\n\n{\n  \"discarded\": true,\n  \"protectionPreserved\": true,\n  \"quotaReset\": false\n}"
+              }
+            ],
+            "structuredContent": {
+              "discarded": true,
+              "protectionPreserved": true,
+              "quotaReset": false
+            }
+          }
+        },
+        {
+          "label": "audit",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "3 entries.\n\n{\n  \"entries\": [\n    {\n      \"at\": \"2026-12-03T22:13:47.640Z\",\n      \"rule_id\": null,\n      \"kind\": \"account_created\",\n      \"data\": {\n        \"subject\": \"galore-eval:member\"\n      }\n    },\n    {\n      \"at\": \"2026-12-07T15:00:00.000Z\",\n      \"rule_id\": null,\n      \"kind\": \"gate_mandate_drafted\",\n      \"data\": {\n        \"card\": {\n          \"agents\": [\n            \"key_dCWNnBG7O2th\"\n          ],\n          \"costAllowanceUsd\": 0,\n          \"expiresAt\": 1796742000000,\n          \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n          \"maxDailyLossUsd\": 100,\n          \"maxEntriesPerDay\": 10,\n          \"maxEntriesPerSymbol\": 2,\n          \"maxExposureUsd\": 2000,\n          \"maxOrderUsd\": 1000,\n          \"maxPreflightChecksPerDay\": 40,\n          \"maxPreflightChecksPerMinute\": 4,\n          \"maxPriceDeviationPct\": 1,\n          \"maxQty\": 10,\n          \"maxRiskUsd\": 30,\n          \"minRetainedPct\": 25,\n          \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n          \"protectionExpiresInDays\": 90,\n          \"protectionSessions\": [\n            \"regular\",\n            \"overnight\",\n            \"pre_market\",\n            \"after_hours\"\n          ],\n          \"resizeDown\": false,\n          \"signalMode\": \"discretionary\",\n          \"symbols\": [\n            \"AAPL\",\n            \"MSFT\"\n          ],\n          \"syntheticProtectionAccepted\": true\n        },\n        \"cardHash\": \"f817fbe44a4baa27aa5c4185879f489c5ff8bae6ef0d927c593353dbaedf075e\",\n        \"mandateId\": \"gate_PUJjCqeo61kY\"\n      }\n    },\n    {\n      \"at\": \"2026-12-07T15:00:00.000Z\",\n      \"rule_id\": null,\n      \"kind\": \"unsigned_draft_discarded\",\n      \"data\": {\n        \"actor\": \"galore-eval:member:member\",\n        \"draftId\": \"gate_PUJjCqeo61kY\",\n        \"draftKind\": \"mandate\"\n      }\n    }\n  ]\n}"
+              }
+            ],
+            "structuredContent": {
+              "entries": [
+                {
+                  "at": "2026-12-03T22:13:47.640Z",
+                  "rule_id": null,
+                  "kind": "account_created",
+                  "data": {
+                    "subject": "galore-eval:member"
+                  }
+                },
+                {
+                  "at": "2026-12-07T15:00:00.000Z",
+                  "rule_id": null,
+                  "kind": "gate_mandate_drafted",
+                  "data": {
+                    "card": {
+                      "agents": [
+                        "key_dCWNnBG7O2th"
+                      ],
+                      "costAllowanceUsd": 0,
+                      "expiresAt": 1796742000000,
+                      "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                      "maxDailyLossUsd": 100,
+                      "maxEntriesPerDay": 10,
+                      "maxEntriesPerSymbol": 2,
+                      "maxExposureUsd": 2000,
+                      "maxOrderUsd": 1000,
+                      "maxPreflightChecksPerDay": 40,
+                      "maxPreflightChecksPerMinute": 4,
+                      "maxPriceDeviationPct": 1,
+                      "maxQty": 10,
+                      "maxRiskUsd": 30,
+                      "minRetainedPct": 25,
+                      "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                      "protectionExpiresInDays": 90,
+                      "protectionSessions": [
+                        "regular",
+                        "overnight",
+                        "pre_market",
+                        "after_hours"
+                      ],
+                      "resizeDown": false,
+                      "signalMode": "discretionary",
+                      "symbols": [
+                        "AAPL",
+                        "MSFT"
+                      ],
+                      "syntheticProtectionAccepted": true
+                    },
+                    "cardHash": "f817fbe44a4baa27aa5c4185879f489c5ff8bae6ef0d927c593353dbaedf075e",
+                    "mandateId": "gate_PUJjCqeo61kY"
+                  }
+                },
+                {
+                  "at": "2026-12-07T15:00:00.000Z",
+                  "rule_id": null,
+                  "kind": "unsigned_draft_discarded",
+                  "data": {
+                    "actor": "galore-eval:member:member",
+                    "draftId": "gate_PUJjCqeo61kY",
+                    "draftKind": "mandate"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Official MCP client can use the stdio bridge without member authority",
+      "passed": true,
+      "transcript": [
+        {
+          "label": "stdio status",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Gate status.\n\n{\n  \"draftLimits\": {\n    \"perMinute\": 10,\n    \"perDay\": 40,\n    \"pending\": 100\n  },\n  \"mandates\": [],\n  \"entries\": [],\n  \"incidents\": [],\n  \"exitChecks\": []\n}"
+              }
+            ],
+            "structuredContent": {
+              "draftLimits": {
+                "perMinute": 10,
+                "perDay": 40,
+                "pending": 100
+              },
+              "mandates": [],
+              "entries": [],
+              "incidents": [],
+              "exitChecks": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Member CLI refuses confirmation through a noninteractive pipe",
+      "passed": true,
+      "transcript": [
+        {
+          "label": "unsigned draft",
+          "answer": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Pending member signature.\n\n{\n  \"mandateId\": \"gate_Rfk0WGYqFHwl\",\n  \"cardHash\": \"0769e1789cd7e62f27d6f87f09fac46d8c3090853a0aa2573aeb1805c17bef18\",\n  \"card\": {\n    \"agents\": [\n      \"key_FpPxARD6IaO7\"\n    ],\n    \"symbols\": [\n      \"AAPL\",\n      \"MSFT\"\n    ],\n    \"maxQty\": 10,\n    \"maxOrderUsd\": 1000,\n    \"maxExposureUsd\": 2000,\n    \"maxRiskUsd\": 30,\n    \"maxDailyLossUsd\": 100,\n    \"maxEntriesPerDay\": 10,\n    \"maxEntriesPerSymbol\": 2,\n    \"maxPriceDeviationPct\": 1,\n    \"expiresAt\": 1796742000000,\n    \"resizeDown\": false,\n    \"minRetainedPct\": 25,\n    \"syntheticProtectionAccepted\": true,\n    \"protectionDisclosure\": \"Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.\",\n    \"lossBasis\": \"Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.\",\n    \"costAllowanceUsd\": 0,\n    \"protectionSessions\": [\n      \"regular\",\n      \"overnight\",\n      \"pre_market\",\n      \"after_hours\"\n    ],\n    \"protectionExpiresInDays\": 90,\n    \"signalMode\": \"discretionary\",\n    \"maxPreflightChecksPerMinute\": 4,\n    \"maxPreflightChecksPerDay\": 40\n  },\n  \"status\": \"pending\"\n}"
+              }
+            ],
+            "structuredContent": {
+              "mandateId": "gate_Rfk0WGYqFHwl",
+              "cardHash": "0769e1789cd7e62f27d6f87f09fac46d8c3090853a0aa2573aeb1805c17bef18",
+              "card": {
+                "agents": [
+                  "key_FpPxARD6IaO7"
+                ],
+                "symbols": [
+                  "AAPL",
+                  "MSFT"
+                ],
+                "maxQty": 10,
+                "maxOrderUsd": 1000,
+                "maxExposureUsd": 2000,
+                "maxRiskUsd": 30,
+                "maxDailyLossUsd": 100,
+                "maxEntriesPerDay": 10,
+                "maxEntriesPerSymbol": 2,
+                "maxPriceDeviationPct": 1,
+                "expiresAt": 1796742000000,
+                "resizeDown": false,
+                "minRetainedPct": 25,
+                "syntheticProtectionAccepted": true,
+                "protectionDisclosure": "Synthetic exits need the service, fresh quotes and a working broker; gaps can exceed planned loss.",
+                "lossBasis": "Conservative account equity loss; recent credits cannot mask losses; ambiguous cash activity holds entries.",
+                "costAllowanceUsd": 0,
+                "protectionSessions": [
+                  "regular",
+                  "overnight",
+                  "pre_market",
+                  "after_hours"
+                ],
+                "protectionExpiresInDays": 90,
+                "signalMode": "discretionary",
+                "maxPreflightChecksPerMinute": 4,
+                "maxPreflightChecksPerDay": 40
+              },
+              "status": "pending"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

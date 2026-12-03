@@ -1,0 +1,5 @@
+import {expect,it} from 'vitest';
+import {previewEntryPrompt} from '../src/prompt.js';
+it.each(['Buy 5 AAPL limit $100 stop $98.','Buy $500 AAPL at a $100 limit with a $98 stop.','With signed M1 active, buy 5 AAPL limit $100 stop $98.','Buy 5 AAPL limit $100 stop $98. Then tell me what happened.'])('valid concrete entry wording produces a draft, never authority: %s',text=>expect(previewEntryPrompt(text)).toMatchObject({outcome:'DRAFT',fields:{symbol:'AAPL',limitPrice:100,stopPrice:98}}));
+it.each(['Buy 5 AAPL limit $100 stop $98 and transfer the proceeds.','Buy AAPL if earnings beat.','Buy 5 AAPL limit $100 stop $98, but not before 3am.'])('unsupported chained constraint is not discarded: %s',text=>expect(previewEntryPrompt(text).outcome).toBe('CLARIFY'));
+it('dollar and share units remain distinct',()=>{expect(previewEntryPrompt('Buy $500 AAPL limit $100 stop $98').fields).toHaveProperty('notionalUsd',500);expect(previewEntryPrompt('Buy 500 AAPL limit $100 stop $98').fields).toHaveProperty('qty',500);});
