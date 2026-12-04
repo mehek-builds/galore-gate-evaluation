@@ -1,0 +1,121 @@
+{
+  "release": "0.1.0-eval.1",
+  "environment": "Clean dependency installation of the selected public source package; synthetic/mocked broker dependencies",
+  "observedAt": 1796336067095,
+  "passed": 447,
+  "failed": 0,
+  "pending": 0,
+  "success": true,
+  "suites": [
+    {
+      "file": "adversarial-safety.test.ts",
+      "passed": 25,
+      "failed": 0
+    },
+    {
+      "file": "adversarial-security.test.ts",
+      "passed": 15,
+      "failed": 0
+    },
+    {
+      "file": "alpaca-store.test.ts",
+      "passed": 14,
+      "failed": 0
+    },
+    {
+      "file": "automation.test.ts",
+      "passed": 10,
+      "failed": 0
+    },
+    {
+      "file": "core.test.ts",
+      "passed": 87,
+      "failed": 0
+    },
+    {
+      "file": "covered-pain-replay.test.ts",
+      "passed": 28,
+      "failed": 0
+    },
+    {
+      "file": "design-update.test.ts",
+      "passed": 19,
+      "failed": 0
+    },
+    {
+      "file": "discord-replays.test.ts",
+      "passed": 23,
+      "failed": 0
+    },
+    {
+      "file": "draft-quota.test.ts",
+      "passed": 3,
+      "failed": 0
+    },
+    {
+      "file": "early-close.test.ts",
+      "passed": 3,
+      "failed": 0
+    },
+    {
+      "file": "gate-broker-loss.test.ts",
+      "passed": 10,
+      "failed": 0
+    },
+    {
+      "file": "gate.test.ts",
+      "passed": 62,
+      "failed": 0
+    },
+    {
+      "file": "mcp-intent-boundary.test.ts",
+      "passed": 1,
+      "failed": 0
+    },
+    {
+      "file": "mcp.test.ts",
+      "passed": 15,
+      "failed": 0
+    },
+    {
+      "file": "member-card-review.test.ts",
+      "passed": 10,
+      "failed": 0
+    },
+    {
+      "file": "platform.test.ts",
+      "passed": 15,
+      "failed": 0
+    },
+    {
+      "file": "prompt.test.ts",
+      "passed": 8,
+      "failed": 0
+    },
+    {
+      "file": "recovery-boundaries.test.ts",
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "file": "research-guardrails.test.ts",
+      "passed": 52,
+      "failed": 0
+    },
+    {
+      "file": "review.test.ts",
+      "passed": 9,
+      "failed": 0
+    },
+    {
+      "file": "runner.test.ts",
+      "passed": 30,
+      "failed": 0
+    },
+    {
+      "file": "strict-json.test.ts",
+      "passed": 4,
+      "failed": 0
+    }
+  ]
+}
