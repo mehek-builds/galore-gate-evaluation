@@ -33,7 +33,7 @@ This server runs the Galore Gate locally with practice accounts and a simulated 
 
 ## Check it works
 
-Call `gate_status`. It returns the practice account and its current rules. Rules are drafted by the agent and signed by the member; the agent cannot sign or widen them.
+Call `gate_status`. On a fresh start it returns empty `mandates`, `entries` and `incidents`, plus the draft rate limits. Rules are drafted by the agent and signed by the member; the agent cannot sign or widen them.
 
 State lives inside the container and is discarded when it stops. To run without Docker, see "Connect an MCP client" in README.md.
 
