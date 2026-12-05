@@ -1,0 +1,4 @@
+node_modules
+.gate-evaluation
+evaluation-results
+.git

@@ -95,6 +95,19 @@ Start the local server first. Use this stdio entry in an MCP client, replacing b
 
 The bridge reads only `agent.json`. It forwards the same twelve-tool surface as HTTP, with agent authority. Member-only operations remain refused. `npm run example` prints the current fixture inputs without signing or submitting them.
 
+## Run in Docker
+
+```sh
+docker build -t galore-gate-evaluation .
+docker run -i --rm galore-gate-evaluation
+```
+
+The container starts the local server with practice accounts and the simulated broker, then serves the agent's MCP tools over stdio. State lives inside the container and is discarded when it stops.
+
+## Hosted Galore
+
+To use Galore with a real brokerage, connect your AI to `https://connect.trygalore.com/mcp` (listed in the official MCP registry as `com.trygalore/galore`). Setup: [trygalore.com/developers/mcp](https://trygalore.com/developers/mcp).
+
 ## Integration contract and evidence
 
 - [Complete supported evaluation contract](INTEGRATION.md): transports, authentication, roles, tool inputs and outputs, units, lifecycle, retry semantics, errors and limits.
