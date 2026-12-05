@@ -1,6 +1,8 @@
 # Galore Gate: public local evaluation
 
-Evaluate the actual Galore Gate permission checks, SQLite order state, MCP handlers and Night Stop protective-exit runner against an in-process broker simulator. This is a source-available evaluation release, not the separate Galore paper-ledger API.
+> **Galore runs live with real money.** Add `https://connect.trygalore.com/mcp` to Claude, ChatGPT or any MCP client and sign in. Every trade your AI sends is checked against rules you approved before it reaches your brokerage. Supported: Alpaca, Robinhood, Interactive Brokers, Kalshi and Polymarket. Start at [trygalore.com](https://trygalore.com/) or read the [MCP server docs](https://trygalore.com/developers/mcp).
+
+Evaluate the actual Galore Gate permission checks, SQLite order state, MCP handlers and Night Stop protective-exit runner against an in-process broker simulator. This is a local copy to try first. The live service is the one above.
 
 **Version: 0.1.0-eval.1.** The documented launcher creates synthetic accounts, scripted prices and a simulated clock. It does not load broker or notification credentials from your environment. The launcher listens only on `127.0.0.1`; broker connection and OAuth routes are unavailable. No live broker is connected by these commands.
 
@@ -124,9 +126,9 @@ You can run the real Gate locally, inspect its implementation, reproduce accepte
 
 ## Limits and availability
 
-All fills in the public evaluator are simulated. It does not certify Alpaca or other broker connectivity, production reliability, live-money readiness, regulatory compliance, an immutable external audit archive, or guaranteed stop execution. The simulator snapshot is a fixture, not an independent broker record or proof of arbitrary crash durability. Synthetic protection requires the service and valid data; a minimum price can leave an exit unfilled.
+All fills in this local evaluator are simulated; the hosted service at connect.trygalore.com trades with real money. This local evaluator does not certify Alpaca or other broker connectivity, production reliability, live-money readiness, regulatory compliance, an immutable external audit archive, or guaranteed stop execution. The simulator snapshot is a fixture, not an independent broker record or proof of arbitrary crash durability. Synthetic protection requires the service and valid data; a minimum price can leave an exit unfilled.
 
-Galore's separately recorded broker execution evidence is Alpaca paper trading. A hosted or live integration needs a separate account, broker, session, authentication and commercial agreement. Agent scoring and carrier-backed reimbursement are planned and not offered. Galore does not choose investments or hold customer funds.
+The live service needs a Galore account and a connected brokerage: add `https://connect.trygalore.com/mcp` to your AI and sign in. Galore does not choose investments or hold customer funds.
 
 The upstream package's `UNLICENSED` designation is retained. This is not an open-source license grant. Contact Galore for production licensing and deployment terms.
 
