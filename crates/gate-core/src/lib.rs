@@ -9,9 +9,15 @@ pub fn decide_json(bytes: &[u8]) -> Vec<u8> {
     let response = match serde_json::from_slice::<Request>(bytes) {
         Ok(Request::Limits(facts)) => Response::Limits(limit_decision(&facts)),
         Ok(Request::Evaluate(input)) => Response::Evaluate(evaluate(&input)),
+        Err(_) if asks_evaluate(bytes) => Response::Evaluate(out("no_data", None, None, None, None)),
         Err(_) => Response::Limits(LimitDecision { outcome: "BLOCK".to_owned(), reason: "INVALID_OR_UNSUPPORTED_ORDER".to_owned(), qty: 0 }),
     };
     serde_json::to_vec(&response).unwrap_or_else(|_| br#"{"Limits":{"outcome":"BLOCK","reason":"INVALID_OR_UNSUPPORTED_ORDER","qty":0}}"#.to_vec())
+}
+
+/// A malformed evaluation still gets an evaluation-shaped answer: no data, so nothing is sold.
+fn asks_evaluate(bytes: &[u8]) -> bool {
+    matches!(serde_json::from_slice::<serde_json::Value>(bytes), Ok(serde_json::Value::Object(map)) if map.contains_key("Evaluate"))
 }
 
 #[derive(Debug, Deserialize)]
@@ -58,7 +64,8 @@ pub fn limit_decision(facts: &LimitFacts) -> LimitDecision {
         if !facts.resize_down {
             return block("SIZE_OR_RISK_LIMIT");
         }
-        if facts.cap < 1 || facts.cap.saturating_mul(100) / qty < facts.min_retained_pct {
+        // i128: cap * 100 cannot overflow, so this is the exact truncating percent TypeScript computes with BigInt.
+        if facts.cap < 1 || i128::from(facts.cap) * 100 / i128::from(qty) < i128::from(facts.min_retained_pct) {
             return hold("RESIZE_REQUIRES_REVIEW");
         }
         qty = facts.cap;
@@ -69,7 +76,7 @@ pub fn limit_decision(facts: &LimitFacts) -> LimitDecision {
     if facts.buying_cents < facts.order_cost_cents {
         return hold("BUYING_POWER");
     }
-    if facts.exposure_cents.saturating_add(facts.added_exposure_cents) > facts.exposure_cap_cents {
+    if i128::from(facts.exposure_cents) + i128::from(facts.added_exposure_cents) > i128::from(facts.exposure_cap_cents) {
         return block("EXPOSURE_LIMIT");
     }
     LimitDecision { outcome: "ALLOW".to_owned(), reason: "ALLOW".to_owned(), qty }
@@ -244,6 +251,36 @@ mod tests {
         let decision = super::evaluate(&input);
         assert_eq!(decision.kind, "no_data");
         assert_eq!(decision.last_observed_at, None);
+    }
+
+    #[test]
+    fn exposure_sum_does_not_saturate() {
+        let decision = limit_decision(&LimitFacts {
+            qty: 1, cap: 10, resize_down: false, min_retained_pct: 25,
+            loss_cents: 0, reported_loss_cents: 0, loss_cap_cents: 900,
+            buying_cents: 10_000, order_cost_cents: 100, exposure_cents: i64::MAX,
+            added_exposure_cents: 1, exposure_cap_cents: i64::MAX,
+        });
+        assert_eq!(decision.reason, "EXPOSURE_LIMIT");
+    }
+
+    #[test]
+    fn retained_percent_does_not_saturate() {
+        let decision = limit_decision(&LimitFacts {
+            qty: i64::MAX, cap: i64::MAX / 2, resize_down: true, min_retained_pct: 50,
+            loss_cents: 0, reported_loss_cents: 0, loss_cap_cents: 900,
+            buying_cents: 10_000, order_cost_cents: 100, exposure_cents: 0,
+            added_exposure_cents: 1, exposure_cap_cents: 10_000,
+        });
+        assert_eq!(decision.reason, "RESIZE_REQUIRES_REVIEW");
+    }
+
+    #[test]
+    fn malformed_evaluate_is_no_data() {
+        let answer = String::from_utf8(super::decide_json(br#"{"Evaluate":{"active":true}}"#)).unwrap_or_default();
+        assert!(answer.starts_with(r#"{"Evaluate":{"kind":"no_data""#), "{answer}");
+        let limits = String::from_utf8(super::decide_json(br#"{"Limits":{"qty":1.5}}"#)).unwrap_or_default();
+        assert!(limits.contains("INVALID_OR_UNSUPPORTED_ORDER"), "{limits}");
     }
 
     #[test]

@@ -1,6 +1,20 @@
 import { rustJson } from './wasm-core.js';
-/** The TypeScript decision. Rust `limit_decision` is checked against this. */
+const INVALID = { outcome: 'BLOCK', reason: 'INVALID_OR_UNSUPPORTED_ORDER', qty: 0 };
+const SAFE = BigInt(Number.MAX_SAFE_INTEGER);
+const CENT_KEYS = ['lossCents', 'reportedLossCents', 'lossCapCents', 'buyingCents', 'orderCostCents', 'exposureCents', 'addedExposureCents', 'exposureCapCents'];
+/**
+ * Facts both cores can decide exactly: whole-number share counts and percents, and cents that survive the
+ * trip through JSON numbers (|x| <= 2^53 - 1). Anything else blocks in both cores.
+ */
+export function validFacts(facts) {
+    if (!Number.isSafeInteger(facts.qty) || !Number.isSafeInteger(facts.cap) || !Number.isSafeInteger(facts.minRetainedPct))
+        return false;
+    return CENT_KEYS.every(key => typeof facts[key] === 'bigint' && facts[key] <= SAFE && facts[key] >= -SAFE);
+}
+/** The TypeScript decision. Rust `limit_decision` is checked against this. All arithmetic is integer. */
 export function limitDecision(facts) {
+    if (!validFacts(facts))
+        return INVALID;
     if (facts.qty < 1)
         return { outcome: 'BLOCK', reason: 'BELOW_WHOLE_SHARE_MINIMUM', qty: 0 };
     let qty = facts.qty;
@@ -25,6 +39,8 @@ export function decisionCore() {
 export function limitDecisionSelected(facts) {
     if (decisionCore() === 'ts')
         return limitDecision(facts);
+    if (!validFacts(facts))
+        return INVALID;
     const parsed = rustJson({
         Limits: {
             qty: facts.qty,
