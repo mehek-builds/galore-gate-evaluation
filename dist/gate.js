@@ -34,15 +34,11 @@ export const gateIntentSchema = z.object({
     validUntil: z.number().int().positive(),
     trigger: z.object({ kind: z.enum(['below', 'above']), threshold: price }).strict().optional(),
 }).strict().refine(v => (v.qty === undefined) !== (v.notionalUsd === undefined), 'exactly one of qty/notionalUsd required');
-/** Raw order payloads above this size are refused before schema parsing (resource-exhaustion guard). */
 export const MAX_ORDER_PAYLOAD_BYTES = 16_384;
-/** An identical order (agent, symbol, size, limit) re-sent under a new event id inside this window is held as a suspected loop. */
 export const DUPLICATE_ORDER_WINDOW_MS = 120_000;
 const DEFAULT_BROKER_READ_TIMEOUT_MS = 5_000;
-/** Refusal decisions written to the audit log per account per minute; extra refusals are counted, not dropped silently. */
 export const MAX_REFUSAL_AUDITS_PER_MINUTE = 60;
 const DEAD_ENTRY = ['canceled', 'rejected', 'expired'];
-/** Resolves or rejects with `code` after `ms`. The underlying call may still settle later; its result is ignored. */
 function withTimeout(p, ms, code = 'BROKER_READ_TIMEOUT') {
     let timer;
     return Promise.race([p, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(code)), ms); })]).finally(() => clearTimeout(timer));
@@ -56,14 +52,12 @@ function payloadText(raw) {
         return null;
     }
 }
-/** Paper-first checked entry path and durable handoff to the Night Stop exit engine. */
 export class OrderGate {
     store;
     brokerFor;
     params;
     now;
     decisionBudget = new Map();
-    /** Parsed mandate cards keyed by the exact stored bytes and the binding they were verified against. */
     verifiedCards = new Map();
     constructor(store, brokerFor, params, now = Date.now) {
         this.store = store;
@@ -88,12 +82,13 @@ export class OrderGate {
       CREATE TABLE IF NOT EXISTS gate_draft_budgets(account_id TEXT PRIMARY KEY,day TEXT NOT NULL,day_count INTEGER NOT NULL,minute_at INTEGER NOT NULL,minute_count INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS gate_incident_active ON gate_incidents(account_id,rule_id,kind) WHERE resolved_at IS NULL;
       CREATE TABLE IF NOT EXISTS gate_member_views(account_id TEXT NOT NULL,mandate_id TEXT NOT NULL,actor TEXT NOT NULL,card_hash TEXT NOT NULL,token_hash TEXT NOT NULL,expires_at INTEGER NOT NULL,PRIMARY KEY(account_id,mandate_id,actor));
+      CREATE TABLE IF NOT EXISTS gate_automations(id TEXT PRIMARY KEY,account_id TEXT NOT NULL,agent TEXT NOT NULL,mandate_id TEXT NOT NULL,parent_hash TEXT NOT NULL,card TEXT NOT NULL,card_hash TEXT NOT NULL,status TEXT NOT NULL,signed_by TEXT,state TEXT NOT NULL DEFAULT '{}');
+      CREATE TABLE IF NOT EXISTS gate_reviews(id TEXT PRIMARY KEY,account_id TEXT NOT NULL,agent TEXT NOT NULL,mandate_id TEXT NOT NULL,original_text TEXT NOT NULL,fields TEXT NOT NULL,status TEXT NOT NULL,expires_at INTEGER NOT NULL,card_hash TEXT NOT NULL,signed_by TEXT,result TEXT);
     `);
     }
     audit(accountId, kind, data) {
         this.store.appendAudit({ accountId, ruleId: null, kind, data, ts: this.now() });
     }
-    /** Verified mandate card. The hash is checked once per stored text; a later read of the same bytes is the same card. */
     readCard(accountId, binding, cardJson, cardHash) {
         const key = `${cardHash}\n${accountId}\n${binding}\n${cardJson}`;
         const cached = this.verifiedCards.get(key);
@@ -173,7 +168,6 @@ export class OrderGate {
             return result;
         });
     }
-    /** Member-only: permanently end one entry permission. Existing signed protection stays active. A revoked card cannot be re-signed. */
     revokeMandate(accountId, mandateId, actor, actorKind) {
         if (actorKind !== 'member')
             throw new Error('Only an authenticated member may revoke entry permissions');
@@ -181,11 +175,7 @@ export class OrderGate {
             const changed = Number(this.store.db.prepare("UPDATE gate_mandates SET status='revoked' WHERE id=? AND account_id=? AND status IN ('pending','active')").run(mandateId, accountId).changes);
             if (!changed)
                 throw new Error('No pending or active mandate with that id on this account');
-            let automationsStopped = 0;
-            try {
-                automationsStopped = Number(this.store.db.prepare("UPDATE gate_automations SET status='stopped' WHERE account_id=? AND mandate_id=? AND status IN ('pending','active')").run(accountId, mandateId).changes);
-            }
-            catch { /* automations module not installed */ }
+            const automationsStopped = Number(this.store.db.prepare("UPDATE gate_automations SET status='stopped' WHERE account_id=? AND mandate_id=? AND status IN ('pending','active')").run(accountId, mandateId).changes);
             this.audit(accountId, 'gate_mandate_revoked', { mandateId, actor, automationsStopped, protection: 'existing signed Night Stop exits remain active' });
             return { mandateId, status: 'revoked', protectionPreserved: true };
         });
@@ -263,14 +253,6 @@ export class OrderGate {
             throw new Error('PROTECTION_LEVELS_INVALID');
         return { card, broker };
     }
-    /**
-     * The same economic order (symbol, share count, limit price) on this account inside the window,
-     * while the earlier lot is still held, is a likely retry loop, whichever allowed agent sends it and
-     * whatever protection levels or trigger it carries. Unresolved submissions are left to
-     * PRIOR_SUBMISSION_UNRESOLVED; dead zero-fill attempts and fully exited lots do not count.
-     * Exempt: signed automations (own occurrence caps) and member-confirmed reviews (the member
-     * authorized this exact order). A signed card can set duplicateWindowSeconds; 0 disables.
-     */
     duplicateOf(entries, intent, qty, card, automationId, states) {
         const windowMs = (card.duplicateWindowSeconds ?? DUPLICATE_ORDER_WINDOW_MS / 1000) * 1000;
         if (automationId || windowMs === 0 || this.memberConfirmedReview(intent.eventId))
@@ -284,12 +266,7 @@ export class OrderGate {
             && cents(JSON.parse(String(e.intent)).limitPrice) === limit);
     }
     memberConfirmedReview(eventId) {
-        try {
-            return !!this.store.db.prepare("SELECT 1 FROM gate_reviews WHERE id=? AND signed_by IS NOT NULL AND status IN ('confirmed','consumed')").get(eventId);
-        }
-        catch {
-            return false;
-        } // reviews module not installed
+        return !!this.store.db.prepare("SELECT 1 FROM gate_reviews WHERE id=? AND signed_by IS NOT NULL AND status IN ('confirmed','consumed')").get(eventId);
     }
     preflight(accountId, agent, intent, card) {
         return this.store.tx(() => {
@@ -310,10 +287,6 @@ export class OrderGate {
             return { id };
         });
     }
-    /**
-     * Every entry decision, including refusals of unparseable input, is appended to the
-     * hash-chained audit log with a payload hash (never the raw text) and the decision latency.
-     */
     async submit(accountId, agent, raw, automationId) {
         const started = performance.now(), text = payloadText(raw);
         let result;
@@ -326,7 +299,6 @@ export class OrderGate {
                 result = await this.decide(accountId, agent, raw, automationId);
             }
             catch (e) {
-                // Report any allocation that exists, so a caller never mistakes a sent order for nothing.
                 console.error('gate decision failed', e.message);
                 const p = gateIntentSchema.safeParse(raw);
                 const row = p.success ? this.store.db.prepare('SELECT client_id,status,rule_id,qty FROM gate_entries WHERE account_id=? AND agent=? AND event_id=?').get(accountId, agent, p.data.eventId) : undefined;
@@ -334,9 +306,6 @@ export class OrderGate {
                     : { outcome: 'HOLD', reason: 'GATE_INTERNAL_ERROR' };
             }
         }
-        // Refusals are bounded per account per minute so a looping agent cannot grow the audit log
-        // without limit; the next written row reports how many were suppressed. Anything with an
-        // allocated order (clientOrderId) or a PASS is always written.
         const minute = Math.floor(this.now() / 60_000), budget = this.decisionBudget.get(accountId);
         const counter = budget && budget.minute === minute ? budget : { minute, written: 0, suppressed: budget?.suppressed ?? 0 };
         this.decisionBudget.set(accountId, counter);
@@ -389,8 +358,6 @@ export class OrderGate {
         }
         if (this.duplicateOf(this.store.db.prepare('SELECT * FROM gate_entries WHERE account_id=? AND created_at>=?').all(accountId, this.now() - 3600_000), intent, qty, card, automationId))
             return { outcome: 'HOLD', reason: 'DUPLICATE_ORDER_SUSPECTED' };
-        // Resolve every external dependency before the durable allocation. The final
-        // transaction rechecks authority and budgets after these awaits.
         const preflight = this.preflight(accountId, agent, intent, card);
         if (!('id' in preflight))
             return preflight;
@@ -399,8 +366,6 @@ export class OrderGate {
             try {
                 if (!broker.getConnectionHealth)
                     throw new Error('CONNECTION_HEALTH_UNAVAILABLE');
-                // Independent reads run together, each with a deadline, so one slow or hung
-                // broker endpoint cannot stall the decision. Health is evaluated first.
                 const t = this.params.brokerReadTimeoutMs ?? DEFAULT_BROKER_READ_TIMEOUT_MS;
                 const [h, pos, bp, loss, ast] = await Promise.allSettled([withTimeout(broker.getConnectionHealth(), t), withTimeout(broker.getPositions(), t),
                     withTimeout(broker.getBuyingPower(), t), withTimeout(broker.getDailyLoss(), t), withTimeout(broker.getAsset(intent.symbol), t)]);
@@ -471,9 +436,6 @@ export class OrderGate {
                         throw new Error('DAILY_ENTRY_CAP');
                     if (entries.filter(e => e.day === today && e.symbol === intent.symbol).length >= card.maxEntriesPerSymbol)
                         throw new Error('SYMBOL_ENTRY_CAP');
-                    // Broker P&L reconciliation is intentionally required before reuse after a
-                    // completed trade. No client-supplied result may reset the loss budget.
-                    // Loss is whole cents, rounded up, so a float product cannot sit just under the signed cap.
                     let realizedLoss = 0n;
                     for (const entry of entries) {
                         const st = states.get(String(entry.rule_id)) ?? this.store.getState(String(entry.rule_id));
@@ -505,8 +467,6 @@ export class OrderGate {
                     const exposure = snapshotExposure > allocatedExposure ? snapshotExposure : allocatedExposure;
                     if (exposure + cents(intent.limitPrice) * BigInt(qty) > cents(card.maxExposureUsd))
                         throw new Error('EXPOSURE_LIMIT');
-                    // Prepare the exact child protection before send. The parent signed card
-                    // explicitly authorizes its activation for only confirmed acquired shares.
                     const child = this.store.createRule(accountId, { symbol: intent.symbol, qty, softLine: intent.softLine, hardFloor: intent.stopPrice, floorMin: intent.floorMin,
                         sessions: card.protectionSessions, expiresInDays: card.protectionExpiresInDays ?? 90, preset: null, sourceText: `Gate ${intent.mandateId} event ${intent.eventId}` }, this.now(), true);
                     ruleId = child.id;
@@ -520,7 +480,6 @@ export class OrderGate {
                 return { outcome: reason === 'DUPLICATE_ORDER_SUSPECTED' ? 'HOLD' : 'BLOCK', reason };
             }
             const request = { symbol: intent.symbol, qty, limitPrice: intent.limitPrice, clientOrderId: clientId, timeInForce: 'fok' };
-            // Independent serialized-payload check using integer cents and stored authority.
             try {
                 const final = this.permission(accountId, agent, intent, automationId).card;
                 if (request.symbol !== intent.symbol || request.qty > final.maxQty || cents(request.limitPrice) * BigInt(request.qty) > cents(final.maxOrderUsd) ||
@@ -528,8 +487,6 @@ export class OrderGate {
                     throw new Error('SEND_CHECKER_DISAGREEMENT');
             }
             catch (e) {
-                // No broker call has started. Unlike an ambiguous transport failure,
-                // this allocation is known to have created no external exposure.
                 const reason = e.message;
                 this.store.tx(() => {
                     this.store.db.prepare("UPDATE gate_entries SET status='rejected',error=? WHERE client_id=?").run(reason, clientId);
@@ -552,7 +509,6 @@ export class OrderGate {
                     this.store.db.prepare("UPDATE gate_entries SET status='unknown',error=? WHERE client_id=?").run(e.message, clientId);
             }
             const row = this.store.db.prepare('SELECT status FROM gate_entries WHERE client_id=?').get(clientId);
-            // A bookkeeping failure after the broker call must not hide the order's real status from the caller.
             try {
                 this.audit(accountId, 'gate_entry_result', { clientId: clientId, originalQty, qty, status: row.status, request });
             }
@@ -582,7 +538,7 @@ export class OrderGate {
                 this.store.endRule(rule.id, 'killed', 'entry ended without fill', this.now());
             if (order.filledQty > 0 && order.filledQty < order.qty) {
                 this.store.db.prepare("UPDATE gate_entries SET status='unknown',error='FOK_PARTIAL_FILL_PROTOCOL_VIOLATION' WHERE client_id=?").run(clientId);
-                this.halt(accountId); // protection remains active; no further entries
+                this.halt(accountId);
             }
             if (order.status === 'filled' && order.filledQty !== order.qty) {
                 this.store.db.prepare("UPDATE gate_entries SET status='unknown',error='FILLED_QUANTITY_MISMATCH' WHERE client_id=?").run(clientId);

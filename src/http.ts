@@ -1,7 +1,6 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import type { App } from './app.js';
 import { looksLikeApiKey, safeEqualStr } from './crypto.js';
 import { createMcpServer } from './mcp/server.js';
@@ -15,11 +14,11 @@ export interface HttpOptions {
   configureMcp?: (server: McpServer, who: { accountId: string; actor: string; actorKind?: 'member' | 'agent' }) => void;
   env?: NodeJS.ProcessEnv;
   fetchImpl?: typeof fetch;
-  /** Requests per minute per API key. */
+  
   rateLimit?: number;
-  /** Failed authentications per minute per client IP. */
+  
   authFailLimit?: number;
-  /** OAuth page loads per minute per client IP. */
+  
   oauthLimit?: number;
   maxBodyBytes?: number;
 }
@@ -53,11 +52,6 @@ async function readRaw(req: IncomingMessage, max: number): Promise<string> {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-
-/**
- * Platform requests are signed, not bearer-authenticated, so the shared secret never travels and a captured request
- * expires in 5 minutes: HMAC-SHA256(secret, ts \n method \n path \n subject \n actor \n email \n sha256(body)), hex.
- */
 export function platformSignature(secret: string, p: { ts: string; method: string; path: string; subject: string; actor: string; email: string; body: string }): string {
   const bodyHash = createHash('sha256').update(p.body).digest('hex');
   return createHmac('sha256', secret).update([p.ts, p.method, p.path, p.subject, p.actor, p.email, bodyHash].join('\n')).digest('hex');
@@ -100,10 +94,6 @@ class WindowLimiter {
   }
 }
 
-/**
- * HTTP front door. POST /mcp is the Streamable HTTP MCP endpoint, authenticated with
- * `Authorization: Bearer ns_live_...`. Stateless: a fresh MCP server per request, scoped to the key's account.
- */
 export function createHttpServer(app: App, opts: HttpOptions = {}): Server {
   const env = opts.env ?? process.env;
   const fetchImpl = opts.fetchImpl ?? fetch;
@@ -128,15 +118,6 @@ export function createHttpServer(app: App, opts: HttpOptions = {}): Server {
 
   const lanes = new Map<string, { server: McpServer; tail: Promise<void> }>();
 
-  async function freezeToolList(server: McpServer) {
-    const handlers = (server.server as unknown as { _requestHandlers: Map<string, (request: unknown, extra: unknown) => Promise<{ tools: unknown[] }>> })._requestHandlers;
-    const current = handlers.get('tools/list');
-    if (!current) return;
-    const catalog = await current({ method: 'tools/list', params: {} }, { signal: new AbortController().signal, requestId: 0, sendNotification: async () => {}, sendRequest: async () => ({}) });
-    const tools = catalog.tools.map(tool => ({ ...(tool as object) }));
-    server.server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools }));
-  }
-
   async function serveMcp(req: IncomingMessage, res: ServerResponse, body: unknown, who: { accountId: string; actor: string; actorKind?: 'member' | 'agent'; connectHint?: string }) {
     const key = [who.accountId, who.actor, who.actorKind ?? 'agent', who.connectHint ?? '', (opts.allowedTools ?? []).join(','), opts.serverInfo?.name ?? '', opts.serverInfo?.version ?? ''].join('\0');
     let lane = lanes.get(key);
@@ -148,7 +129,6 @@ export function createHttpServer(app: App, opts: HttpOptions = {}): Server {
         serverInfo: opts.serverInfo,
       });
       opts.configureMcp?.(server, who);
-      await freezeToolList(server);
       lane = { server, tail: Promise.resolve() };
       lanes.set(key, lane);
     }
@@ -196,7 +176,6 @@ export function createHttpServer(app: App, opts: HttpOptions = {}): Server {
         if (!tokenRes.ok) return html(res, 502, '<h1>Alpaca did not complete the connection</h1><p>Try again from your agent.</p>');
         const tok = (await tokenRes.json()) as { access_token?: string;expires_in?:number };
         if (!tok.access_token) return html(res, 502, '<h1>Alpaca returned no token</h1>');
-        // Do not connect yet: the person in this browser must confirm which Night Stop account gets the connection.
         const nonce = randomBytes(24).toString('base64url');
         app.store.savePendingConnection(nonce, {
           accountId: st.accountId, mode: st.mode, keyId: st.keyId, sealed: app.box!.seal(JSON.stringify({ type: 'oauth', accessToken: tok.access_token,...(Number.isFinite(tok.expires_in)&&tok.expires_in!>0?{expiresAt:Date.now()+tok.expires_in!*1000}:{}) })), expiresAt: Date.now() + 10 * 60_000,
@@ -222,7 +201,6 @@ export function createHttpServer(app: App, opts: HttpOptions = {}): Server {
         return html(res, 200, `<h1>Alpaca connected</h1><p>You can close this tab.${ended.length ? ` ${ended.length} earlier protection(s) ended because the broker changed; sign them again.` : ''}</p>`);
       }
 
-      // ---- Platform mode: a trusted host app (Galore) acts for its signed-in member. ----
       if (url.pathname === '/platform/mcp' || url.pathname === '/platform/alpaca-keys' || url.pathname === '/platform/account/delete') {
         if (!platformToken) return send(res, 404, { error: 'not found' });
         if (req.method !== 'POST') return send(res, 405, { error: 'use POST' }, { allow: 'POST' });
@@ -235,7 +213,6 @@ export function createHttpServer(app: App, opts: HttpOptions = {}): Server {
           method: req.method ?? '', path: url.pathname, subject, actor: actorHeader, email: emailHeader, body: raw, now: Date.now(),
         });
         if (!verified) {
-          // Only failures count toward the limit, so a correctly signed request is never locked out.
           if (!failLimiter.hit(ip)) return send(res, 429, { error: 'Too many failed attempts' });
           return send(res, 401, { error: 'invalid platform signature' });
         }
@@ -263,7 +240,6 @@ export function createHttpServer(app: App, opts: HttpOptions = {}): Server {
           if (!/^[A-Za-z0-9]{16,64}$/.test(keyId) || !/^[A-Za-z0-9/+=_-]{20,128}$/.test(secretKey)) {
             return send(res, 400, { error: 'Paste the Key and Secret from the Paper Trading API Keys panel in Alpaca.' });
           }
-          // Paper only on this path: the keys must work against Alpaca's paper API. Live needs Sign in with Alpaca.
           let check: Response;
           try {
             check = await fetchImpl('https://paper-api.alpaca.markets/v2/account', {
@@ -286,7 +262,6 @@ export function createHttpServer(app: App, opts: HttpOptions = {}): Server {
           const r = await app.runner.killAll(account.id, 'account deleted');
           const failed = Object.values(r).flatMap((x) => x.failed);
           app.store.markDeleted(account.id, subject, app.now());
-          // Orders that could not be cancelled are reported, so the host can tell the member to cancel them at the broker.
           return send(res, 200, { deleted: true, uncancelledOrders: failed });
         }
 
@@ -307,7 +282,6 @@ export function createHttpServer(app: App, opts: HttpOptions = {}): Server {
       const auth = req.headers.authorization ?? '';
       const m = /^Bearer\s+(\S+)$/i.exec(auth);
       const key = m?.[1] ?? '';
-      // Failed attempts are limited per client; a valid key is checked first and is never locked out by someone else's failures.
       const resolved = looksLikeApiKey(key) ? app.store.resolveApiKey(key) : undefined;
       if (!resolved) {
         if (!failLimiter.hit(`key:${ip}`)) return send(res, 429, { jsonrpc: '2.0', error: { code: -32002, message: 'Too many failed attempts' }, id: null });

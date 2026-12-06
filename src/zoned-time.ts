@@ -1,4 +1,4 @@
-/** Resolve a local minute without guessing across a DST gap or fold. */
+
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
 function zoneParts(ms: number, zone: string) {

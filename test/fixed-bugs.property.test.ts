@@ -1,12 +1,4 @@
-/**
- * Property tests for bug classes fixed before the public snapshot.
- *
- * Git history after ff14dd1 is docs and packaging only. Closed PRs #1-#4 do not
- * change gate decisions. The fixes live in the initial runtime, named by the
- * adversarial tests (V1-V9 oversell and hold, P1-P8 parser misreads, R71
- * owned-exit bounds, Greptile draft and loss fixes). Each property below is the
- * class, not one fixture.
- */
+
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PARAMS } from '../src/config.js';

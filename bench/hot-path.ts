@@ -1,9 +1,4 @@
-/**
- * Reproducible hot-path benchmark for the Galore Gate runtime.
- * Times the per-trade gate, the pure rule engine, MCP HTTP handling, and a multi-rule monitor tick.
- * Run: npx tsx bench/hot-path.ts
- * The timed region is only the operation under test. Clock advances and fixture setup are outside it.
- */
+
 import type { AddressInfo } from 'node:net';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -19,7 +14,7 @@ import { etParts } from '../src/sessions.js';
 import { SimClock } from '../src/sim.js';
 import type { Rule, RuleState } from '../src/types.js';
 
-const START = Date.parse('2026-12-07T18:00:00Z'); // 13:00 ET: regular session, outside the morning-report window
+const REGULAR_SESSION_PAST_MORNING_REPORT = Date.parse('2026-12-07T18:00:00Z');
 
 function stats(samples: number[]) {
   const sorted = [...samples].sort((a, b) => a - b);
@@ -51,7 +46,7 @@ async function time(n: number, fn: (i: number) => Promise<void> | void, warmup =
 }
 
 function gateApp() {
-  const clock = new SimClock(START);
+  const clock = new SimClock(REGULAR_SESSION_PAST_MORNING_REPORT);
   const app = createApp({
     env: {},
     now: clock.now,
@@ -69,7 +64,7 @@ function gateApp() {
   const card = {
     agents: ['agent-A'], symbols: ['AAPL', 'MSFT'], maxQty: 10, maxOrderUsd: 5000, maxExposureUsd: 1_000_000,
     maxRiskUsd: 50_000, maxDailyLossUsd: 50_000, maxEntriesPerDay: 100, maxEntriesPerSymbol: 10,
-    maxPriceDeviationPct: 1, expiresAt: START + 10 * 86400_000, resizeDown: false, minRetainedPct: 25,
+    maxPriceDeviationPct: 1, expiresAt: REGULAR_SESSION_PAST_MORNING_REPORT + 10 * 86400_000, resizeDown: false, minRetainedPct: 25,
     syntheticProtectionAccepted: true as const, protectionSessions: ['regular', 'overnight', 'pre_market', 'after_hours'] as const,
     costAllowanceUsd: 0, duplicateWindowSeconds: 0, maxPreflightChecksPerMinute: 4, maxPreflightChecksPerDay: 100,
   };
@@ -81,10 +76,10 @@ function gateApp() {
 function ruleFixture(i: number): { rule: Rule; state: RuleState } {
   const rule: Rule = {
     id: `rule_${i}`, accountId: 'acct', symbol: 'AAPL', qty: 20, softLine: 99, hardFloor: 98, floorMin: 97,
-    sessions: ['regular', 'overnight'], createdAt: START, expiresAt: START + 86400_000, status: 'active',
+    sessions: ['regular', 'overnight'], createdAt: REGULAR_SESSION_PAST_MORNING_REPORT, expiresAt: REGULAR_SESSION_PAST_MORNING_REPORT + 86400_000, status: 'active',
     mandateId: 'mdt', preset: null, sourceText: null, cardHash: 'abc', broker: 'alpaca-paper',
   };
-  const state: RuleState = { ruleId: rule.id, softBreachSince: null, selling: null, sellingSince: null, soldQty: 0, orderSeq: 0, lastObservedAt: START };
+  const state: RuleState = { ruleId: rule.id, softBreachSince: null, selling: null, sellingSince: null, soldQty: 0, orderSeq: 0, lastObservedAt: REGULAR_SESSION_PAST_MORNING_REPORT };
   return { rule, state };
 }
 
@@ -120,10 +115,10 @@ async function main() {
   }
 
   const engineInput = ruleFixture(0);
-  const quote = { symbol: 'AAPL', bid: 100, ask: 100.02, bidSize: 1000, askSize: 1000, t: START };
+  const quote = { symbol: 'AAPL', bid: 100, ask: 100.02, bidSize: 1000, askSize: 1000, t: REGULAR_SESSION_PAST_MORNING_REPORT };
   const engine = await time(20_000, () => {
     evaluate({
-      rule: engineInput.rule, state: engineInput.state, now: START, session: 'regular', quote,
+      rule: engineInput.rule, state: engineInput.state, now: REGULAR_SESSION_PAST_MORNING_REPORT, session: 'regular', quote,
       indexQuotes: [], indexRefCloses: {}, params: DEFAULT_PARAMS,
     });
   }, 1000);
@@ -131,14 +126,14 @@ async function main() {
   const card = gateMandateSchema.parse({
     agents: ['agent-A'], symbols: ['AAPL'], maxQty: 10, maxOrderUsd: 1000, maxExposureUsd: 2000,
     maxRiskUsd: 30, maxDailyLossUsd: 100, maxEntriesPerDay: 10, maxEntriesPerSymbol: 2,
-    maxPriceDeviationPct: 1, expiresAt: START + 86400_000, resizeDown: false, minRetainedPct: 25,
+    maxPriceDeviationPct: 1, expiresAt: REGULAR_SESSION_PAST_MORNING_REPORT + 86400_000, resizeDown: false, minRetainedPct: 25,
     syntheticProtectionAccepted: true, protectionSessions: ['regular'],
   });
   const hash = await time(2_000, () => {
     sha256(canonicalJson({ accountId: 'acct', binding: 'paper', ...card }));
   }, 100);
   const sessionParts = await time(5_000, () => {
-    etParts(START);
+    etParts(REGULAR_SESSION_PAST_MORNING_REPORT);
   }, 200);
 
   const mcpBuild = gateApp();

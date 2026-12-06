@@ -1,8 +1,4 @@
-/**
- * Implicit money-moving invariants.
- * Exhaustive checks are proofs over the stated integer domain.
- * A failing case is a counterexample, not a skipped property.
- */
+
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

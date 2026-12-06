@@ -1,4 +1,3 @@
-/** Resolve a local minute without guessing across a DST gap or fold. */
 const formatters = new Map();
 function zoneParts(ms, zone) {
     let formatter = formatters.get(zone);
