@@ -1,0 +1,12 @@
+stateDiagram-v2
+  [*] --> NoPermission
+  NoPermission --> WaitingForSignature: the agent drafts a permission card
+  WaitingForSignature --> Signed: the member signs that card
+  Signed --> Checking: the agent sends a trade
+  Checking --> SentToBrokerage: every approved rule passed
+  Checking --> Blocked: a rule refused the trade
+  Checking --> Held: the gate will not send it yet
+  SentToBrokerage --> Filled: the brokerage fills the order
+  Held --> Checking: the same trade is sent again
+  Blocked --> [*]
+  Filled --> [*]

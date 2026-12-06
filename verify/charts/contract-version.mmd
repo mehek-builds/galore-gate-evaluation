@@ -1,0 +1,10 @@
+stateDiagram-v2
+  [*] --> NotStarted
+  NotStarted --> DirectoryOpened: the evaluation directory is opened and the version matches
+  NotStarted --> DirectoryRefused: the saved version does not match
+  DirectoryOpened --> RequestAccepted: an agent calls a tool
+  note right of RequestAccepted
+    RULE BREAKS: the tool call carries no contract version and is still accepted
+  end note
+  DirectoryRefused --> [*]
+  RequestAccepted --> [*]

@@ -1,0 +1,9 @@
+stateDiagram-v2
+  [*] --> SignedForThisBroker
+  SignedForThisBroker --> TradeInFlight: the agent sends a trade
+  TradeInFlight --> Filled: the brokerage fills that order
+  SignedForThisBroker --> BrokerChanged: the member connects a different broker
+  TradeInFlight --> BrokerChanged: the member connects a different broker while the trade is in flight
+  BrokerChanged --> NextTradeBlocked: the agent sends another trade
+  Filled --> [*]
+  NextTradeBlocked --> [*]
