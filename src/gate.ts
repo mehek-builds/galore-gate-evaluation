@@ -9,7 +9,7 @@ import type { EngineParams } from './config.js';
 import { etParts, sessionAt } from './sessions.js';
 import {localParts,localOccurrence} from './zoned-time.js';
 import {withDraftQuota} from './draft-quota.js';
-import type { Store } from './store.js';
+import { ACCOUNT_LOCK_TIMEOUT, type Store } from './store.js';
 import type { BrokerOrder, LimitBuyRequest, ProtectableSession } from './types.js';
 
 const price = z.number().finite().min(1).max(1_000_000).refine(n => Number.isSafeInteger(Math.round(n * 100)) && Math.abs(n * 100 - Math.round(n * 100)) < 1e-7, 'whole cents required');
@@ -87,11 +87,37 @@ export class OrderGate {
       CREATE TABLE IF NOT EXISTS gate_member_views(account_id TEXT NOT NULL,mandate_id TEXT NOT NULL,actor TEXT NOT NULL,card_hash TEXT NOT NULL,token_hash TEXT NOT NULL,expires_at INTEGER NOT NULL,PRIMARY KEY(account_id,mandate_id,actor));
       CREATE TABLE IF NOT EXISTS gate_automations(id TEXT PRIMARY KEY,account_id TEXT NOT NULL,agent TEXT NOT NULL,mandate_id TEXT NOT NULL,parent_hash TEXT NOT NULL,card TEXT NOT NULL,card_hash TEXT NOT NULL,status TEXT NOT NULL,signed_by TEXT,state TEXT NOT NULL DEFAULT '{}');
       CREATE TABLE IF NOT EXISTS gate_reviews(id TEXT PRIMARY KEY,account_id TEXT NOT NULL,agent TEXT NOT NULL,mandate_id TEXT NOT NULL,original_text TEXT NOT NULL,fields TEXT NOT NULL,status TEXT NOT NULL,expires_at INTEGER NOT NULL,card_hash TEXT NOT NULL,signed_by TEXT,result TEXT);
+      CREATE TABLE IF NOT EXISTS gate_refusal_rollups(account_id TEXT NOT NULL, minute INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(account_id, minute));
     `);
   }
 
   private audit(accountId: string, kind: string, data: Record<string,unknown>) {
     this.store.appendAudit({ accountId, ruleId: null, kind, data, ts: this.now() });
+  }
+
+  private persistAudit(accountId: string, kind: string, data: Record<string, unknown>, attempts = 3): boolean {
+    for (let i = 0; i < attempts; i++) {
+      try {
+        this.audit(accountId, kind, data);
+        return true;
+      } catch (e) {
+        if (i === attempts - 1) console.error(`${kind} audit append failed`, (e as Error).message);
+      }
+    }
+    return false;
+  }
+
+  private noteRefusal(accountId: string, minute: number): boolean {
+    for (let i = 0; i < 3; i++) {
+      try {
+        this.store.db.prepare(`INSERT INTO gate_refusal_rollups(account_id,minute,count) VALUES(?,?,1)
+          ON CONFLICT(account_id,minute) DO UPDATE SET count=count+1`).run(accountId, minute);
+        return true;
+      } catch (e) {
+        if (i === 2) console.error('refusal rollup failed', (e as Error).message);
+      }
+    }
+    return false;
   }
   
   private readCard(accountId: string, binding: string, cardJson: string, cardHash: string) {
@@ -162,15 +188,30 @@ export class OrderGate {
   
   revokeMandate(accountId: string, mandateId: string, actor: string, actorKind: 'member'|'agent') {
     if (actorKind !== 'member') throw new Error('Only an authenticated member may revoke entry permissions');
-    return this.store.tx(() => {
+    return this.restrict(accountId, () => this.store.tx(() => {
       const changed = Number(this.store.db.prepare("UPDATE gate_mandates SET status='revoked' WHERE id=? AND account_id=? AND status IN ('pending','active')").run(mandateId, accountId).changes);
       if (!changed) throw new Error('No pending or active mandate with that id on this account');
       const automationsStopped = Number(this.store.db.prepare("UPDATE gate_automations SET status='stopped' WHERE account_id=? AND mandate_id=? AND status IN ('pending','active')").run(accountId, mandateId).changes);
       this.audit(accountId, 'gate_mandate_revoked', { mandateId, actor, automationsStopped, protection: 'existing signed Night Stop exits remain active' });
-      return { mandateId, status: 'revoked', protectionPreserved: true };
-    });
+      return { mandateId, status: 'revoked' as const, protectionPreserved: true };
+    }));
   }
   halt(accountId: string) {
+    return this.restrict(accountId, () => this.haltNow(accountId));
+  }
+  /**
+   * Revoke and halt only take authority away, so they never wait forever behind a slow brokerage send.
+   * If the account lock is not granted in time they apply anyway and say a send was in flight: that send
+   * passed its final permission check before this change and may still complete.
+   */
+  private async restrict<T extends object>(accountId: string, fn: () => T): Promise<T & { sendInFlight?: true }> {
+    try { return await this.store.withAccount(accountId, fn); }
+    catch (e) {
+      if (!(e instanceof Error) || e.message !== ACCOUNT_LOCK_TIMEOUT) throw e;
+      return { ...fn(), sendInFlight: true as const };
+    }
+  }
+  private haltNow(accountId: string) {
     this.store.db.prepare('UPDATE gate_mandates SET halted=1 WHERE account_id=?').run(accountId);
     this.audit(accountId,'gate_entries_halted',{ protection: 'existing signed Night Stop exits remain active' });
     return { halted: true, protectionPreserved: true };
@@ -258,11 +299,13 @@ export class OrderGate {
   
   async submit(accountId: string, agent: string, raw: unknown,automationId?:string): Promise<GateResult> {
     const started = performance.now(), text = payloadText(raw);
+    /** Set once this call starts the brokerage request, so an evidence gap is reported on every sent outcome, including an error after the send. */
+    const attempt = { sent: false };
     let result: GateResult;
     if (text === null) result = { outcome: 'BLOCK', reason: 'INVALID_OR_UNSUPPORTED_ORDER' };
     else if (Buffer.byteLength(text) > MAX_ORDER_PAYLOAD_BYTES) result = { outcome: 'BLOCK', reason: 'ORDER_PAYLOAD_TOO_LARGE' };
     else {
-      try { result = await this.decide(accountId, agent, raw, automationId); }
+      try { result = await this.decide(accountId, agent, raw, automationId, attempt); }
       catch (e) {
         
         console.error('gate decision failed', (e as Error).message);
@@ -278,20 +321,29 @@ export class OrderGate {
     const minute = Math.floor(this.now() / 60_000), budget = this.decisionBudget.get(accountId);
     const counter = budget && budget.minute === minute ? budget : { minute, written: 0, suppressed: budget?.suppressed ?? 0 };
     this.decisionBudget.set(accountId, counter);
-    if (!result.clientOrderId && result.outcome !== 'PASS' && counter.written >= MAX_REFUSAL_AUDITS_PER_MINUTE) { counter.suppressed++; return result; }
-    counter.written++;
-    const suppressedBefore = counter.suppressed; counter.suppressed = 0;
-    const parsed = text !== null && Buffer.byteLength(text) <= MAX_ORDER_PAYLOAD_BYTES ? gateIntentSchema.safeParse(raw) : undefined;
-    const known = parsed?.success ? { mandateId: parsed.data.mandateId, eventId: parsed.data.eventId, symbol: parsed.data.symbol } : {};
-    try {
-      this.audit(accountId, 'gate_order_decision', { outcome: result.outcome, reason: result.reason, agent, ...known, automationId: automationId ?? null,
+    const decisionAudit = () => {
+      const suppressedBefore = counter.suppressed; counter.suppressed = 0;
+      const parsed = text !== null && Buffer.byteLength(text) <= MAX_ORDER_PAYLOAD_BYTES ? gateIntentSchema.safeParse(raw) : undefined;
+      const known = parsed?.success ? { mandateId: parsed.data.mandateId, eventId: parsed.data.eventId, symbol: parsed.data.symbol } : {};
+      return this.persistAudit(accountId, 'gate_order_decision', { outcome: result.outcome, reason: result.reason, agent, ...known, automationId: automationId ?? null,
         qty: result.qty ?? null, clientOrderId: result.clientOrderId ?? null, payloadHash: sha256(text ?? ''), payloadBytes: text === null ? null : Buffer.byteLength(text),
         latencyMs: Math.round((performance.now() - started) * 10) / 10, suppressedBefore });
-    } catch (e) { console.error('gate_order_decision audit append failed', (e as Error).message); }
+    };
+    if (!result.clientOrderId && result.outcome !== 'PASS' && result.outcome !== 'REPAIR' && counter.written >= MAX_REFUSAL_AUDITS_PER_MINUTE) {
+      counter.suppressed++;
+      if (!this.noteRefusal(accountId, minute)) return { ...result, outcome: 'HOLD', reason: 'EVIDENCE_NOT_RECORDED' };
+      return result;
+    }
+    counter.written++;
+    const recorded = decisionAudit();
+    if (!recorded) {
+      this.noteRefusal(accountId, minute);
+      if (result.outcome === 'PASS' || result.outcome === 'REPAIR' || attempt.sent) return { ...result, outcome: 'HOLD', reason: 'EVIDENCE_NOT_RECORDED' };
+    }
     return result;
   }
 
-  private async decide(accountId: string, agent: string, raw: unknown,automationId?:string): Promise<GateResult> {
+  private async decide(accountId: string, agent: string, raw: unknown, automationId: string|undefined, attempt: { sent: boolean }): Promise<GateResult> {
     const parsed = gateIntentSchema.safeParse(raw);
     if (!parsed.success) return { outcome: 'BLOCK', reason: 'INVALID_OR_UNSUPPORTED_ORDER' };
     const intent = parsed.data;
@@ -420,22 +472,33 @@ export class OrderGate {
       return {outcome:reason==='DUPLICATE_ORDER_SUSPECTED'?'HOLD':'BLOCK',reason};
     }
     const request: LimitBuyRequest = {symbol:intent.symbol,qty,limitPrice:intent.limitPrice,clientOrderId:clientId!,timeInForce:'fok'};
-    
+    try{
+    return await this.store.withAccount(accountId, async () => {
     try{
       const final = this.permission(accountId,agent,intent,automationId).card;
       if (request.symbol!==intent.symbol || request.qty>final.maxQty || cents(request.limitPrice)*BigInt(request.qty)>cents(final.maxOrderUsd) ||
         plannedRiskPerShare*BigInt(request.qty)>cents(final.maxRiskUsd)) throw new Error('SEND_CHECKER_DISAGREEMENT');
     }catch(e){
-      
-      
       const reason=(e as Error).message;
       this.store.tx(()=>{
         this.store.db.prepare("UPDATE gate_entries SET status='rejected',error=? WHERE client_id=?").run(reason,clientId!);
         this.store.endRule(ruleId!,'killed','entry rejected before broker send',this.now());
         this.audit(accountId,'gate_entry_rejected_before_send',{clientId:clientId!,reason});
       });
-      return {outcome:'BLOCK',reason,status:'rejected',clientOrderId:clientId!,ruleId:ruleId!,qty};
+      return {outcome:'BLOCK' as const,reason,status:'rejected',clientOrderId:clientId!,ruleId:ruleId!,qty};
     }
+    const approved = this.persistAudit(accountId, 'gate_order_approved', {
+      phase: 'before_send', outcome: 'approved', agent, mandateId: intent.mandateId, eventId: intent.eventId,
+      symbol: intent.symbol, qty, clientOrderId: clientId,
+    });
+    if (!approved) {
+      this.store.tx(()=>{
+        this.store.db.prepare("UPDATE gate_entries SET status='rejected',error=? WHERE client_id=?").run('EVIDENCE_NOT_RECORDED',clientId!);
+        this.store.endRule(ruleId!,'killed','entry rejected before broker send',this.now());
+      });
+      return {outcome:'HOLD' as const,reason:'EVIDENCE_NOT_RECORDED',status:'rejected',clientOrderId:clientId!,ruleId:ruleId!,qty};
+    }
+    attempt.sent = true;
     try {
       const order = await broker.submitLimitBuy!(request);
       this.observe(accountId,clientId!,order);
@@ -447,9 +510,22 @@ export class OrderGate {
       } else this.store.db.prepare("UPDATE gate_entries SET status='unknown',error=? WHERE client_id=?").run((e as Error).message,clientId!);
     }
     const row = this.store.db.prepare('SELECT status FROM gate_entries WHERE client_id=?').get(clientId!) as Row;
-    try { this.audit(accountId,'gate_entry_result',{ clientId:clientId!, originalQty,qty,status:row['status'],request }); }
-    catch (e) { console.error('gate_entry_result audit append failed', (e as Error).message); }
-    return {outcome:row['status']==='filled' ? (qty<originalQty?'REPAIR':'PASS'):'HOLD',reason:String(row['status']),status:String(row['status']),clientOrderId:clientId!,ruleId:ruleId!,qty};
+    const recorded = this.persistAudit(accountId,'gate_entry_result',{ clientId:clientId!, originalQty,qty,status:row['status'],request });
+    const outcome = row['status']==='filled' ? (qty<originalQty?'REPAIR':'PASS'):'HOLD';
+    const sent: GateResult = recorded
+      ? {outcome,reason:String(row['status']),status:String(row['status']),clientOrderId:clientId!,ruleId:ruleId!,qty}
+      : {outcome:'HOLD',reason:'EVIDENCE_NOT_RECORDED',status:String(row['status']),clientOrderId:clientId!,ruleId:ruleId!,qty};
+    return sent;
+    });
+    }catch(e){
+      if (!(e instanceof Error) || e.message !== ACCOUNT_LOCK_TIMEOUT) throw e;
+      this.store.tx(()=>{
+        this.store.db.prepare("UPDATE gate_entries SET status='rejected',error=? WHERE client_id=? AND status='submitting'").run(ACCOUNT_LOCK_TIMEOUT,clientId!);
+        this.store.endRule(ruleId!,'killed','entry rejected before broker send',this.now());
+        this.audit(accountId,'gate_entry_rejected_before_send',{clientId:clientId!,reason:ACCOUNT_LOCK_TIMEOUT});
+      });
+      return {outcome:'HOLD',reason:ACCOUNT_LOCK_TIMEOUT,status:'rejected',clientOrderId:clientId!,ruleId:ruleId!,qty};
+    }
     }finally{this.store.db.prepare("UPDATE gate_preflights SET status='done' WHERE id=?").run(preflight.id);}
   }
 
@@ -466,10 +542,10 @@ export class OrderGate {
     if (order.filledQty===0 && ['canceled','rejected','expired'].includes(order.status)) this.store.endRule(rule.id,'killed','entry ended without fill',this.now());
     if (order.filledQty>0 && order.filledQty<order.qty) {
       this.store.db.prepare("UPDATE gate_entries SET status='unknown',error='FOK_PARTIAL_FILL_PROTOCOL_VIOLATION' WHERE client_id=?").run(clientId);
-      this.halt(accountId); 
+      this.haltNow(accountId);
     }
     if(order.status==='filled'&&order.filledQty!==order.qty){
-      this.store.db.prepare("UPDATE gate_entries SET status='unknown',error='FILLED_QUANTITY_MISMATCH' WHERE client_id=?").run(clientId);this.halt(accountId);
+      this.store.db.prepare("UPDATE gate_entries SET status='unknown',error='FILLED_QUANTITY_MISMATCH' WHERE client_id=?").run(clientId);this.haltNow(accountId);
     }
     });
   }

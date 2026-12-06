@@ -4,6 +4,40 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { looksLikeApiKey, safeEqualStr } from './crypto.js';
 import { createMcpServer } from './mcp/server.js';
 import { strictJsonParse } from './strict-json.js';
+export const MCP_CONTRACT_HEADER = 'x-galore-contract-version';
+/** `1` is the connector contract galore-sdk sends as contractVersion. `0.1.0-eval.1` is this evaluation runtime. */
+export const MCP_CONTRACT_VERSIONS = ['1', '0.1.0-eval.1'];
+export const mcpContractMetrics = { missing: 0, matched: 0, rejected: 0 };
+export const REQUIRE_CONTRACT_ENV = 'GALORE_REQUIRE_CONTRACT_VERSION';
+/** Reads GALORE_REQUIRE_CONTRACT_VERSION. Unset or empty keeps the transition default (missing is accepted); any value other than 1/true/0/false is a startup error. */
+export function requireContractVersionFrom(env) {
+    const raw = env[REQUIRE_CONTRACT_ENV]?.trim().toLowerCase();
+    if (raw === undefined || raw === '')
+        return false;
+    if (raw === '1' || raw === 'true')
+        return true;
+    if (raw === '0' || raw === 'false')
+        return false;
+    throw new Error(`${REQUIRE_CONTRACT_ENV} must be 1, true, 0 or false; got ${JSON.stringify(env[REQUIRE_CONTRACT_ENV])}`);
+}
+function presentedContract(req, body) {
+    const raw = req.headers[MCP_CONTRACT_HEADER];
+    const header = Array.isArray(raw) ? raw[0] : raw;
+    const headerValue = typeof header === 'string' && header.trim() !== '' ? header.trim() : undefined;
+    let fromBody;
+    if (body && typeof body === 'object' && 'contractVersion' in body) {
+        const record = body;
+        const value = record.contractVersion;
+        if (typeof value === 'number' && Number.isInteger(value))
+            fromBody = String(value);
+        else if (typeof value === 'string' && value.trim() !== '')
+            fromBody = value.trim();
+        delete record.contractVersion;
+    }
+    if (headerValue && fromBody && headerValue !== fromBody)
+        return `${headerValue}/${fromBody}`;
+    return headerValue ?? fromBody;
+}
 function send(res, status, body, headers = {}) {
     res.writeHead(status, { 'content-type': 'application/json', ...headers });
     res.end(JSON.stringify(body));
@@ -78,6 +112,7 @@ class WindowLimiter {
 }
 export function createHttpServer(app, opts = {}) {
     const env = opts.env ?? process.env;
+    const requireContract = opts.requireContractVersion ?? requireContractVersionFrom(env);
     const fetchImpl = opts.fetchImpl ?? fetch;
     const keyLimiter = new WindowLimiter(opts.rateLimit ?? 120);
     const failLimiter = new WindowLimiter(opts.authFailLimit ?? 30);
@@ -98,6 +133,19 @@ export function createHttpServer(app, opts = {}) {
     const platformToken = env['NIGHT_STOP_PLATFORM_TOKEN'] && env['NIGHT_STOP_PLATFORM_TOKEN'].length >= 32 ? env['NIGHT_STOP_PLATFORM_TOKEN'] : undefined;
     const lanes = new Map();
     async function serveMcp(req, res, body, who) {
+        const version = presentedContract(req, body);
+        if (version === undefined) {
+            mcpContractMetrics.missing++;
+            if (requireContract)
+                return send(res, 400, { jsonrpc: '2.0', error: { code: -32000, message: `Missing contract version. This gate requires ${MCP_CONTRACT_HEADER} (or contractVersion) set to ${MCP_CONTRACT_VERSIONS.join(' or ')}.` }, id: null });
+            console.warn(`mcp request omitted ${MCP_CONTRACT_HEADER}; accepting during transition`);
+        }
+        else if (!MCP_CONTRACT_VERSIONS.includes(version)) {
+            mcpContractMetrics.rejected++;
+            return send(res, 400, { jsonrpc: '2.0', error: { code: -32000, message: `Unsupported contract version ${version}. This gate accepts ${MCP_CONTRACT_VERSIONS.join(' and ')}. Omit ${MCP_CONTRACT_HEADER} only during the transition.` }, id: null });
+        }
+        else
+            mcpContractMetrics.matched++;
         const key = [who.accountId, who.actor, who.actorKind ?? 'agent', who.connectHint ?? '', (opts.allowedTools ?? []).join(','), opts.serverInfo?.name ?? '', opts.serverInfo?.version ?? ''].join('\0');
         let lane = lanes.get(key);
         if (!lane) {
@@ -178,7 +226,7 @@ export function createHttpServer(app, opts = {}) {
                 const pending = app.store.takePendingConnection(form.get('nonce') ?? '');
                 if (!pending)
                     return html(res, 400, '<h1>Link expired</h1><p>Start again from your agent.</p>');
-                const ended = app.store.setBroker(pending.accountId, pending.mode, pending.sealed, app.now());
+                const ended = await app.store.setBroker(pending.accountId, pending.mode, pending.sealed, app.now());
                 app.store.appendAudit({ accountId: pending.accountId, ruleId: null, kind: 'broker_connected', data: { broker: 'alpaca', mode: pending.mode, endedRules: ended } });
                 return html(res, 200, `<h1>Alpaca connected</h1><p>You can close this tab.${ended.length ? ` ${ended.length} earlier protection(s) ended because the broker changed; sign them again.` : ''}</p>`);
             }
@@ -244,7 +292,7 @@ export function createHttpServer(app, opts = {}) {
                     if (!check.ok)
                         return send(res, 502, { error: `Alpaca returned ${check.status} while checking the keys.` });
                     const acct = (await check.json().catch(() => ({})));
-                    const ended = app.store.setBroker(account.id, 'paper', app.box.seal(JSON.stringify({ type: 'keys', keyId, secretKey })), app.now());
+                    const ended = await app.store.setBroker(account.id, 'paper', app.box.seal(JSON.stringify({ type: 'keys', keyId, secretKey })), app.now());
                     app.store.appendAudit({ accountId: account.id, ruleId: null, kind: 'broker_connected', data: { broker: 'alpaca', mode: 'paper', via: 'platform', alpacaAccount: acct.account_number ?? null, endedRules: ended } });
                     return send(res, 200, { connected: true, mode: 'paper', alpacaAccount: acct.account_number ?? null, alpacaStatus: acct.status ?? null, endedProtections: ended.length });
                 }

@@ -78,7 +78,7 @@ export function createApp(opts: AppOptions = {}): App {
 }
 
 /** Local mode: a single account whose broker comes from ALPACA_* env vars. */
-export function localAccount(app: App, env: NodeJS.ProcessEnv = process.env): string {
+export async function localAccount(app: App, env: NodeJS.ProcessEnv = process.env): Promise<string> {
   const existing = app.store.getSetting('local_account');
   const id = existing && app.store.getAccount(existing) ? existing : app.store.createAccount({ name: 'local', email: env['NIGHT_STOP_EMAIL'] ?? null, phone: env['NIGHT_STOP_PHONE'] ?? null }).id;
   app.store.setSetting('local_account', id);
@@ -87,7 +87,7 @@ export function localAccount(app: App, env: NodeJS.ProcessEnv = process.env): st
     // Record the mode (and a fingerprint of the key id) so switching paper/live or accounts ends old mandates.
     const fp = `local:${mode}:${sha256(env['ALPACA_KEY_ID'])}`;
     const acct = app.store.getAccount(id)!;
-    if (acct.brokerMode !== mode || acct.brokerAuth !== fp) app.store.setBroker(id, mode, fp);
+    if (acct.brokerMode !== mode || acct.brokerAuth !== fp) await app.store.setBroker(id, mode, fp);
     app.overrides.set(
       id,
       new AlpacaBroker({

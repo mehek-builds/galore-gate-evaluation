@@ -82,7 +82,7 @@ export class LifecycleWatch{
     this.store.db.prepare("UPDATE gate_incidents SET resolved_at=? WHERE account_id=? AND rule_id=? AND kind IN ('protection_expiring','protection_expired') AND resolved_at IS NULL").run(this.now(),account,rule.id);
    }
    if(allocation.remaining>0&&rule.expiresAt-this.now()<=25*3600000){
-    const expired=rule.expiresAt<=this.now();if(expired)this.gate.halt(account);
+    const expired=rule.expiresAt<=this.now();if(expired)await this.gate.halt(account);
     if(expired)this.store.db.prepare("UPDATE gate_incidents SET resolved_at=? WHERE account_id=? AND rule_id=? AND kind='protection_expiring' AND resolved_at IS NULL").run(this.now(),account,rule.id);
     await this.alert(account,rule.id,expired?'protection_expired':'protection_expiring',{remainingOwnedQty:allocation.remaining,expiresAt:rule.expiresAt,warningLeadMs:Math.max(0,rule.expiresAt-this.now()),action:'Member must sign any extension or transition. No automatic liquidation or unsigned policy change.'});
    }
@@ -102,14 +102,14 @@ export class LifecycleWatch{
      const expected=lots.reduce((sum,r)=>sum+Math.max(0,Number(r['filled_qty'])-this.store.getState(String(r['rule_id'])).soldQty),0);
      if(!Number.isFinite(net)||actual?.side==='short'||Math.abs(net-expected)>1e-9)throw new Error('Broker inventory has not confirmed the expected reduction');
      this.store.db.prepare('UPDATE gate_exit_checks SET confirmed_at=?,broker_remaining=? WHERE rule_id=?').run(this.now(),net,rule.id);
-    }catch(e){if(this.now()-since>=10000){this.gate.halt(account);await this.alert(account,rule.id,'exit_incomplete',{remainingOwnedQty:allocation.remaining,confirmationError:(e as Error).message,ageMs:this.now()-since});}continue;}
+    }catch(e){if(this.now()-since>=10000){await this.gate.halt(account);await this.alert(account,rule.id,'exit_incomplete',{remainingOwnedQty:allocation.remaining,confirmationError:(e as Error).message,ageMs:this.now()-since});}continue;}
     this.store.db.prepare("UPDATE gate_incidents SET resolved_at=? WHERE account_id=? AND rule_id=? AND kind='exit_incomplete' AND resolved_at IS NULL").run(this.now(),account,rule.id);
     continue;
    }
    if(failed>=2||this.now()-since>=10000){
     // Halt fresh risk, keep the independently signed protection and unknown
     // reservations. A price floor or outage must not be bypassed to claim flat.
-    this.gate.halt(account);
+    await this.gate.halt(account);
     await this.alert(account,rule.id,'exit_incomplete',{remainingOwnedQty:allocation.remaining,remainingRequestedQty:remaining,failedAttempts:failed,unresolvedOrders:unresolved.map(o=>o.clientOrderId),ageMs:this.now()-since,policy:'continue guarded protection; do not chase unknown fills or violate the signed floor'});
    }
   }

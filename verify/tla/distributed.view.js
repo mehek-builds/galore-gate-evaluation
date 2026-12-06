@@ -14,7 +14,8 @@ export const state = (v) => {
 };
 export const step = (action) => {
   const words = {
-    McpToolCall: "the agent calls a tool",
+    McpToolCall: "the agent calls a tool and the version is checked",
+    McpMismatch: "the agent sends a contract version this gate does not speak",
     OpenDirectory: "the evaluation directory is opened",
     SendCheck: "the rules then in force approve the trade",
     BrokerSend: "the order is sent to the brokerage",

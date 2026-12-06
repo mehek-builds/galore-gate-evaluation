@@ -7,7 +7,7 @@ import { createApp } from '../app.js';
 import { PaperBroker, type PaperSnapshot } from '../broker/paper.js';
 import { type LimitBuyRequest, type LimitSellRequest } from '../types.js';
 import { DEFAULT_PARAMS } from '../config.js';
-import { createHttpServer } from '../http.js';
+import { createHttpServer, requireContractVersionFrom } from '../http.js';
 
 export const EVALUATION_VERSION = '0.1.0-eval.1';
 export const FIXTURE_TIME = Date.parse('2026-12-07T15:00:00Z');
@@ -99,6 +99,7 @@ export async function startEvaluation(options: { directory: string; port?: numbe
   let queue = Promise.resolve();
   const http = createHttpServer(app, {
     env: { NIGHT_STOP_PLATFORM_TOKEN: config.platformSecret },
+    requireContractVersion: requireContractVersionFrom(process.env),
     serverInfo: { name: 'galore-gate-evaluation', version: EVALUATION_VERSION },
     allowedPaths: ['/health','/mcp','/platform/mcp'], allowedTools: GATE_TOOLS,
     configureMcp(server, who) {
