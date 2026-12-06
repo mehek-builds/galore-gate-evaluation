@@ -35,4 +35,4 @@ If a broker change is supposed to keep the old permission, change the test and `
 
 ## What this does not cover
 
-A submit that is inside `submitLimitBuy` at the moment of revoke. The test revokes after the first call returns.
+A submit that is inside `submitLimitBuy` at the moment of revoke. That window is the end-to-end model in `verify/tla/Distributed.tla`.

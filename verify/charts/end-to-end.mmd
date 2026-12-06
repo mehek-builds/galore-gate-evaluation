@@ -1,0 +1,26 @@
+stateDiagram-v2
+  state "Permission signed" as Signed
+  state "BROKEN: tool call, version not checked" as ToolCall
+  state "Rules approved the trade" as Approved
+  state "Order at the brokerage" as AtBroker
+  state "BROKEN: sent after revoke or a new broker" as StaleSend
+  state "Agent told, evidence written" as Told
+  state "BROKEN: agent told, no evidence" as NoEvidence
+  state "Client stopped waiting" as Waiting
+  state "Same request, still one order" as SameRequest
+  state "Other agent held" as OtherHeld
+  state "Later trade blocked" as LaterBlocked
+  [*] --> Signed
+  Signed --> ToolCall: the agent calls a tool
+  ToolCall --> Approved: the rules then in force approve it
+  Approved --> AtBroker: the order is sent while that approval still holds
+  Approved --> StaleSend: permission changes, then the send finishes
+  StaleSend --> AtBroker
+  AtBroker --> Told: the evidence record is written
+  AtBroker --> NoEvidence: the agent is told and the evidence write failed
+  AtBroker --> SameRequest: the same request is sent again
+  SameRequest --> AtBroker: still one order
+  AtBroker --> Waiting: the client stops waiting
+  Waiting --> Told: the one reply arrives
+  Approved --> OtherHeld: a second agent sends while this trade is open
+  Signed --> LaterBlocked: a new trade starts after revoke
