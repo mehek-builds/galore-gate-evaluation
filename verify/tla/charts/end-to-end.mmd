@@ -1,0 +1,29 @@
+---
+title: "One account, one order"
+---
+stateDiagram-v2
+  s0: No permission
+  s1: Waiting for the member
+  s2: Shares sold
+  s3: Signed
+  s4: Revoked
+  s5: Entries halted
+  s6: Entry allowed
+  [*] --> s0
+  s0 --> s1: the agent drafts a card
+  s0 --> s2: a fill is booked
+  s1 --> s3: the member signs
+  s1 --> s4: the member revokes
+  s1 --> s2: a fill is booked
+  s3 --> s4: the member revokes
+  s3 --> s5: entries are halted
+  s3 --> s6: limit_decision
+  s3 --> s2: a fill is booked
+  s4 --> s2: a fill is booked
+  s5 --> s4: the member revokes
+  s5 --> s2: a fill is booked
+  s6 --> s4: the member revokes
+  s6 --> s5: entries are halted
+  s6 --> s3: evaluate
+  s2 --> s6: limit_decision
+  s6 --> s2: the member revokes or entries are halted or evaluate

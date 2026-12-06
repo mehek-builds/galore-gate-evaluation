@@ -25,6 +25,7 @@ At commit `6cfad69`:
 - `verify/tla/Mandate.tla` `ActiveAuthorization` and `RevokeIsTerminal`. A standing authorization exists only while the mandate is active and not halted. Revoke clears it. Matches `OrderGate.permission`, `revokeMandate`, and `halt`.
 - `verify/tla/Decision.tla` `PassRequiresEveryCheck`. Outcome `pass` requires signed, symbol, levels, loss, and buying power, and a non-live broker. Matches the pure checks inside `OrderGate.decide` after the broker reads.
 - `verify/tla/Fill.tla` `BookedNeverShrinks`. A smaller reported fill does not reduce the booked quantity. Matches `Runner.applyBrokerOrder`.
+- `verify/tla/EndToEnd.tla` puts those together for one account. `LimitDecision` is `gate_core::limit_decision`. `Evaluate` is `gate_core::evaluate`. `ReportFill` is `Runner.applyBrokerOrder`. `PassRequiresAnActiveMandate` and `BookedNeverShrinks` must both hold. Confirmed at commit `f47a99c` for the Rust names, and at the commit that adds `EndToEnd.tla` for the composed model.
 
 Bounds: each model is finite (boolean flags, or a reported fill in 0..3). No clocks, no prices, no second account. A pass is a pass of that model, not of the TypeScript.
 
