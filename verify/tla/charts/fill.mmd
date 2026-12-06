@@ -1,0 +1,15 @@
+---
+title: "Booked sell"
+---
+stateDiagram-v2
+  s0: Booked 0
+  s1: Booked 1
+  s2: Booked 2
+  s3: Booked 3
+  [*] --> s0
+  s0 --> s1: a larger fill is booked
+  s0 --> s2: a larger fill is booked
+  s0 --> s3: a larger fill is booked
+  s1 --> s2: a larger fill is booked
+  s1 --> s3: a larger fill is booked
+  s2 --> s3: a larger fill is booked

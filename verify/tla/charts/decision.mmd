@@ -1,0 +1,12 @@
+---
+title: "Checked entry"
+---
+stateDiagram-v2
+  s0: No decision yet
+  s1: Entry refused
+  s2: Entry allowed
+  [*] --> s0
+  s0 --> s1: the gate returns block
+  s1 --> s0: a check flips
+  s0 --> s2: the gate returns pass
+  s2 --> s0: a check flips

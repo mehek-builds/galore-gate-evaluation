@@ -1,0 +1,34 @@
+---
+title: "Entry permission"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Closed
+    lg1: Open
+    lg2: Stopped
+  }
+  class lg0 tan
+  class lg1 teal
+  class lg2 orange
+  s0: No permission
+  s1: Waiting for the member
+  s2: Signed, idle
+  s3: Revoked
+  s4: Entries halted
+  s5: Entry allowed
+  [*] --> s0
+  s0 --> s1: the agent drafts a card
+  s1 --> s2: the member signs
+  s1 --> s3: the member revokes
+  s2 --> s3: the member revokes
+  s2 --> s4: entries are halted
+  s2 --> s5: the gate considers an entry
+  s4 --> s3: the member revokes
+  s5 --> s3: the member revokes
+  s5 --> s4: entries are halted
+  class s0 tan
+  class s1 tan
+  class s2 teal
+  class s3 orange
+  class s4 orange
+  class s5 teal
