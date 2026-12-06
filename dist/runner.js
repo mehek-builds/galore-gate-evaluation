@@ -5,6 +5,7 @@ import { ladderPace, limitFor, planSlice, roundQty } from './ladder.js';
 import { textToHtml } from './notify.js';
 import { buildMorningReport } from './report.js';
 import { etParts, isTradable, regularCloseBefore, sessionAt } from './sessions.js';
+import { localParts } from './zoned-time.js';
 const FAILURE_BACKOFF_MS = 30_000;
 const RECENT_FAILED_MS = 15 * 60_000;
 function nightKey(ms) {
@@ -14,12 +15,6 @@ function nightKey(ms) {
     const d = new Date(`${date}T12:00:00Z`);
     d.setUTCDate(d.getUTCDate() + 1);
     return d.toISOString().slice(0, 10);
-}
-function localParts(ms, tz) {
-    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-        .formatToParts(new Date(ms))
-        .map((x) => [x.type, x.value]));
-    return { date: `${p.year}-${p.month}-${p.day}`, minuteOfDay: Number(p.hour) * 60 + Number(p.minute) };
 }
 /**
  * The overnight monitor. One tick: reconcile orders with the broker, read positions and quotes,
@@ -351,6 +346,12 @@ export class Runner {
         // Fills only ever grow, and closed orders never reopen: ignore out-of-order snapshots.
         if (bo.filledQty < row.filledQty - 1e-9)
             return;
+        // A "filled" report that is short of the order size is not a completed sale. Booking it
+        // would drop the reservation and the ladder could sell the same shares again.
+        if (bo.status === 'filled' && bo.filledQty + 1e-9 < row.qty) {
+            this.auditOnChange(`order:${row.clientOrderId}:shortfill`, accountId, row.ruleId, 'broker_error', { clientOrderId: row.clientOrderId, error: 'filled status reported fewer shares than the order; reservation retained' });
+            return;
+        }
         const closed = row.status === 'filled' || row.status === 'canceled' || row.status === 'expired' || row.status === 'rejected';
         if (closed && bo.status === 'open')
             return;
@@ -662,7 +663,7 @@ export class Runner {
             return undefined;
         const now = this.now();
         const local = localParts(now, account.tz);
-        if (!force && (local.minuteOfDay < 6 * 60 + 30 || local.minuteOfDay > 11 * 60))
+        if (!force && (local.minute < 6 * 60 + 30 || local.minute > 11 * 60))
             return undefined;
         if (!force && this.store.getReport(accountId, local.date))
             return undefined;

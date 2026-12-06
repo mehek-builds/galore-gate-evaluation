@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { looksLikeApiKey, safeEqualStr } from './crypto.js';
 import { createMcpServer } from './mcp/server.js';
 import { strictJsonParse } from './strict-json.js';
@@ -104,21 +105,50 @@ export function createHttpServer(app, opts = {}) {
         return `https://app.alpaca.markets/oauth/authorize?${q}`;
     };
     const platformToken = env.NIGHT_STOP_PLATFORM_TOKEN && env.NIGHT_STOP_PLATFORM_TOKEN.length >= 32 ? env.NIGHT_STOP_PLATFORM_TOKEN : undefined;
+    const lanes = new Map();
+    async function freezeToolList(server) {
+        const handlers = server.server._requestHandlers;
+        const current = handlers.get('tools/list');
+        if (!current)
+            return;
+        const catalog = await current({ method: 'tools/list', params: {} }, { signal: new AbortController().signal, requestId: 0, sendNotification: async () => { }, sendRequest: async () => ({}) });
+        const tools = catalog.tools.map(tool => ({ ...tool }));
+        server.server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools }));
+    }
     async function serveMcp(req, res, body, who) {
-        const server = createMcpServer({
-            store: app.store, runner: app.runner, gate: app.gate, reviews: app.reviews, automations: app.automations, copies: app.copies, accountId: who.accountId, actor: who.actor, actorKind: who.actorKind ?? 'agent', confirmUrl: env.NIGHT_STOP_CONFIRM_URL || undefined,
-            brokerFor: app.brokerFor, params: app.params, oauthLink: who.connectHint ? undefined : oauthLink, connectHint: who.connectHint, now: app.now,
-            allowedTools: opts.allowedTools,
-            serverInfo: opts.serverInfo,
+        const key = [who.accountId, who.actor, who.actorKind ?? 'agent', who.connectHint ?? '', (opts.allowedTools ?? []).join(','), opts.serverInfo?.name ?? '', opts.serverInfo?.version ?? ''].join('\0');
+        let lane = lanes.get(key);
+        if (!lane) {
+            const server = createMcpServer({
+                store: app.store, runner: app.runner, gate: app.gate, reviews: app.reviews, automations: app.automations, copies: app.copies, accountId: who.accountId, actor: who.actor, actorKind: who.actorKind ?? 'agent', confirmUrl: env.NIGHT_STOP_CONFIRM_URL || undefined,
+                brokerFor: app.brokerFor, params: app.params, oauthLink: who.connectHint ? undefined : oauthLink, connectHint: who.connectHint, now: app.now,
+                allowedTools: opts.allowedTools,
+                serverInfo: opts.serverInfo,
+            });
+            opts.configureMcp?.(server, who);
+            await freezeToolList(server);
+            lane = { server, tail: Promise.resolve() };
+            lanes.set(key, lane);
+        }
+        const current = lane;
+        const run = current.tail.then(async () => {
+            const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+            await current.server.connect(transport);
+            try {
+                await transport.handleRequest(req, res, body);
+            }
+            finally {
+                await current.server.close();
+            }
         });
-        opts.configureMcp?.(server, who);
-        const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-        res.on('close', () => {
-            void transport.close();
-            void server.close();
-        });
-        await server.connect(transport);
-        await transport.handleRequest(req, res, body);
+        current.tail = run.then(() => undefined, () => undefined);
+        try {
+            await run;
+        }
+        catch (error) {
+            lanes.delete(key);
+            throw error;
+        }
     }
     return createServer(async (req, res) => {
         try {

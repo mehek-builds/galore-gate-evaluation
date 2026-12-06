@@ -17,11 +17,6 @@ export function looksLikeApiKey(s) {
 export function safeEqualStr(a, b) {
     return timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest());
 }
-export function safeEqualHex(a, b) {
-    const ab = Buffer.from(a, 'hex');
-    const bb = Buffer.from(b, 'hex');
-    return ab.length === bb.length && timingSafeEqual(ab, bb);
-}
 /** Canonical JSON: sorted keys, so the same card always hashes the same. */
 export function canonicalJson(v) {
     if (v === null || typeof v !== 'object')

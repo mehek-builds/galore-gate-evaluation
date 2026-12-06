@@ -3,6 +3,7 @@ import {randomBytes} from 'node:crypto';
 import type { Broker } from './broker/types.js';
 import { canonicalJson, newId, sha256 } from './crypto.js';
 import { referencePrice } from './engine.js';
+import { adverseLossCents, cents, costWithinBuyingPower, quantityCap, reportedLossCents, wholeShareQty } from './money.js';
 import type { EngineParams } from './config.js';
 import { etParts, sessionAt } from './sessions.js';
 import {localParts,localOccurrence} from './zoned-time.js';
@@ -61,13 +62,11 @@ function payloadText(raw: unknown): string | null {
   try { const text = JSON.stringify(raw); return typeof text === 'string' ? text : 'undefined'; } catch { return null; }
 }
 
-/** Integer-cent conservative arithmetic; v1 deliberately excludes fractional, FX and derivatives. */
-function cents(n: number) { return BigInt(Math.round(n * 100)); }
-function usd(n: bigint) { return Number(n) / 100; }
-
 /** Paper-first checked entry path and durable handoff to the Night Stop exit engine. */
 export class OrderGate {
   private readonly decisionBudget = new Map<string, { minute: number; written: number; suppressed: number }>();
+  /** Parsed mandate cards keyed by the exact stored bytes and the binding they were verified against. */
+  private readonly verifiedCards = new Map<string, z.infer<typeof gateMandateSchema>>();
   constructor(private readonly store: Store, private readonly brokerFor: (account: string) => Broker | undefined,
     private readonly params: EngineParams, private readonly now: () => number = Date.now) {
     store.db.exec(`
@@ -94,6 +93,17 @@ export class OrderGate {
   private audit(accountId: string, kind: string, data: Record<string,unknown>) {
     this.store.appendAudit({ accountId, ruleId: null, kind, data, ts: this.now() });
   }
+  /** Verified mandate card. The hash is checked once per stored text; a later read of the same bytes is the same card. */
+  private readCard(accountId: string, binding: string, cardJson: string, cardHash: string) {
+    const key = `${cardHash}\n${accountId}\n${binding}\n${cardJson}`;
+    const cached = this.verifiedCards.get(key);
+    if (cached) return cached;
+    const card = gateMandateSchema.parse(JSON.parse(cardJson));
+    if (sha256(canonicalJson({ accountId, binding, ...card })) !== cardHash) throw new Error('MANDATE_CONTENT_MISMATCH');
+    if (this.verifiedCards.size > 500) this.verifiedCards.clear();
+    this.verifiedCards.set(key, card);
+    return card;
+  }
   private binding(accountId: string) {
     const a = this.store.getAccount(accountId), b = this.brokerFor(accountId);
     return canonicalJson({ mode: b?.mode, auth: a?.brokerAuth, recordedMode: a?.brokerMode });
@@ -117,8 +127,7 @@ export class OrderGate {
     const row = this.store.db.prepare('SELECT * FROM gate_mandates WHERE id=? AND account_id=?').get(mandateId,accountId) as Row|undefined;
     if (!row || row.status !== 'pending' || row.card_hash !== cardHash) throw new Error('pending exact mandate/card required');
     if (row.broker_binding !== this.binding(accountId)) throw new Error('broker connection changed');
-    const card = gateMandateSchema.parse(JSON.parse(String(row.card)));
-    if(sha256(canonicalJson({accountId,binding:String(row.broker_binding),...card}))!==row.card_hash) throw new Error('MANDATE_CONTENT_MISMATCH');
+    const card = this.readCard(accountId, String(row.broker_binding), String(row.card), String(row.card_hash));
     if (card.expiresAt <= this.now()) throw new Error('mandate expired');
     this.store.db.prepare("UPDATE gate_mandates SET status='active',signed_by=?,signed_at=? WHERE id=? AND status='pending'").run(actor,this.now(),mandateId);
     this.audit(accountId,'gate_mandate_signed',{ mandateId, actor, cardHash });
@@ -182,8 +191,7 @@ export class OrderGate {
   private permission(accountId: string, agent: string, intent: GateIntent,automationId?:string) {
     const row = this.store.db.prepare('SELECT * FROM gate_mandates WHERE id=? AND account_id=?').get(intent.mandateId,accountId) as Row|undefined;
     if (!row || row.status !== 'active' || !row.signed_by) throw new Error('NO_SIGNED_MANDATE');
-    const card = gateMandateSchema.parse(JSON.parse(String(row.card)));
-    if(sha256(canonicalJson({accountId,binding:String(row.broker_binding),...card}))!==row.card_hash) throw new Error('MANDATE_CONTENT_MISMATCH');
+    const card = this.readCard(accountId, String(row.broker_binding), String(row.card), String(row.card_hash));
     if (row.halted || this.store.platformHalted()) throw new Error('ENTRIES_HALTED');
     if (row.broker_binding !== this.binding(accountId)) throw new Error('BROKER_BINDING_CHANGED');
     if (card.expiresAt <= this.now() || intent.validUntil <= this.now() || intent.validUntil > this.now() + 60_000) throw new Error('EXPIRED_OR_UNBOUNDED_INTENT');
@@ -226,14 +234,15 @@ export class OrderGate {
    * Exempt: signed automations (own occurrence caps) and member-confirmed reviews (the member
    * authorized this exact order). A signed card can set duplicateWindowSeconds; 0 disables.
    */
-  private duplicateOf(entries: Row[], intent: GateIntent, qty: number, card: GateMandateInput, automationId?: string) {
+  private duplicateOf(entries: Row[], intent: GateIntent, qty: number, card: GateMandateInput, automationId?: string, states?: Map<string, { soldQty: number }>) {
     const windowMs = (card.duplicateWindowSeconds ?? DUPLICATE_ORDER_WINDOW_MS / 1000) * 1000;
     if (automationId || windowMs === 0 || this.memberConfirmedReview(intent.eventId)) return undefined;
     const now = this.now(), limit = cents(intent.limitPrice);
+    const book = states ?? this.store.getStates(entries.map(entry => String(entry.rule_id)));
     return entries.find(e => e.symbol === intent.symbol && e.event_id !== intent.eventId && Number(e.qty) === qty
       && now - Number(e.created_at) < windowMs
       && !['submitting','open','unknown',...DEAD_ENTRY].includes(String(e.status))
-      && Number(e.filled_qty) - this.store.getState(String(e.rule_id)).soldQty > 0
+      && Number(e.filled_qty) - (book.get(String(e.rule_id))?.soldQty ?? 0) > 0
       && cents((JSON.parse(String(e.intent)) as GateIntent).limitPrice) === limit);
   }
   private memberConfirmedReview(eventId: string) {
@@ -305,11 +314,11 @@ export class OrderGate {
     const existing = this.store.db.prepare('SELECT * FROM gate_entries WHERE account_id=? AND agent=? AND event_id=?').get(accountId,agent,intent.eventId) as Row|undefined;
     if (existing) return { outcome:'HOLD',reason:'EVENT_ALREADY_ALLOCATED',clientOrderId:String(existing.client_id),status:String(existing.status) };
 
-    let qty = intent.qty ?? Number(cents(intent.notionalUsd!) / cents(intent.limitPrice));
+    let qty = intent.qty ?? wholeShareQty(intent.notionalUsd!, intent.limitPrice);
     const originalQty = qty;
     if (qty < 1) return {outcome:'BLOCK',reason:'BELOW_WHOLE_SHARE_MINIMUM'};
     const plannedRiskPerShare = cents(intent.limitPrice) - cents(intent.floorMin) + cents(card.costAllowanceUsd ?? 1);
-    const cap = Math.min(card.maxQty, Number(cents(card.maxOrderUsd)/cents(intent.limitPrice)), Number(cents(card.maxRiskUsd)/plannedRiskPerShare));
+    const cap = quantityCap({ maxQty: card.maxQty, maxOrderUsd: card.maxOrderUsd, maxRiskUsd: card.maxRiskUsd, limitPrice: intent.limitPrice, floorMin: intent.floorMin, costAllowanceUsd: card.costAllowanceUsd ?? 1 });
     if (qty > cap) {
       if (!card.resizeDown) return {outcome:'BLOCK',reason:'SIZE_OR_RISK_LIMIT'};
       if (cap < 1 || cap / qty * 100 < card.minRetainedPct) return {outcome:'HOLD',reason:'RESIZE_REQUIRES_REVIEW'};
@@ -356,8 +365,8 @@ export class OrderGate {
         const owned=lots.reduce((sum,lot)=>sum+Math.max(0,Number(lot.filled_qty)-this.store.getState(String(lot.rule_id)).soldQty),0);
         if(held.side!=='long'||Math.abs(owned-held.qty)>1e-9)throw new Error('EXISTING_POSITION_REQUIRES_OWNERSHIP_REVIEW');
       }
-      if (!Number.isFinite(buyingPower) || buyingPower < qty*intent.limitPrice) throw new Error('BUYING_POWER');
-      for (const p of positions) if (!Number.isFinite(p.qty) || p.qty<0 || !quotes[p.symbol] || !('ref' in referencePrice(quotes[p.symbol],this.now(),this.params))) throw new Error('EXPOSURE_UNKNOWN');
+      if (!costWithinBuyingPower(buyingPower, intent.limitPrice, qty)) throw new Error('BUYING_POWER');
+      for (const p of positions) if (!Number.isFinite(p.qty) || p.qty<0 || (p.currentPrice != null && !Number.isFinite(p.currentPrice)) || (p.avgEntryPrice != null && !Number.isFinite(p.avgEntryPrice)) || !quotes[p.symbol] || !('ref' in referencePrice(quotes[p.symbol],this.now(),this.params))) throw new Error('EXPOSURE_UNKNOWN');
     } catch(e) { return {outcome:'HOLD',reason:(e as Error).message}; }
 
     let clientId: string, ruleId: string;
@@ -367,29 +376,37 @@ export class OrderGate {
       if(connectionExpiresAt!==null&&connectionExpiresAt<=this.now())throw new Error('BROKER_EXPIRED_AT_SEND');
       if (!('ref' in referencePrice(quote,this.now(),this.params))) throw new Error('QUOTE_STALE_AT_SEND');
       const entries = this.store.db.prepare('SELECT * FROM gate_entries WHERE account_id=?').all(accountId) as Row[];
+      const states = this.store.getStates(entries.map(entry => String(entry.rule_id)));
+      const sellsByRule = this.store.sellsByRule(accountId);
       if (entries.some(e => e.agent===agent && e.event_id===intent.eventId)) throw new Error('EVENT_ALREADY_ALLOCATED');
       if (entries.some(e => ['submitting','open','unknown'].includes(String(e.status)))) throw new Error('PRIOR_SUBMISSION_UNRESOLVED');
-      if (this.duplicateOf(entries,intent,qty,card,automationId)) throw new Error('DUPLICATE_ORDER_SUSPECTED');
+      if (this.duplicateOf(entries,intent,qty,card,automationId,states)) throw new Error('DUPLICATE_ORDER_SUSPECTED');
       const today = etParts(this.now()).date;
       if (entries.filter(e=>e.day===today).length >= card.maxEntriesPerDay) throw new Error('DAILY_ENTRY_CAP');
       if (entries.filter(e=>e.day===today && e.symbol===intent.symbol).length >= card.maxEntriesPerSymbol) throw new Error('SYMBOL_ENTRY_CAP');
       // Broker P&L reconciliation is intentionally required before reuse after a
       // completed trade. No client-supplied result may reset the loss budget.
-      let realizedLoss = 0;
+      // Loss is whole cents, rounded up, so a float product cannot sit just under the signed cap.
+      let realizedLoss = 0n;
       for (const entry of entries) {
-        const st = this.store.getState(String(entry.rule_id));
-        const sells = this.store.ordersForRule(String(entry.rule_id));
+        const st = states.get(String(entry.rule_id)) ?? this.store.getState(String(entry.rule_id));
+        const sells = sellsByRule.get(String(entry.rule_id)) ?? [];
         for (const sell of sells) if (sell.filledQty > 0 && etParts(sell.updatedAt).date===today) {
           if (entry.fill_price == null || sell.filledAvgPrice == null) throw new Error('LOSS_STATE_UNKNOWN');
-          realizedLoss += Math.max(0,(Number(entry.fill_price)-sell.filledAvgPrice)*sell.filledQty);
+          realizedLoss += adverseLossCents(Number(entry.fill_price), sell.filledAvgPrice, sell.filledQty);
         }
         if (st.soldQty > Number(entry.filled_qty)) throw new Error('OWNERSHIP_MISMATCH');
       }
-      const unrealizedLoss = positions.reduce((sum,p)=>sum+Math.max(0,(p.avgEntryPrice ?? Infinity)-(p.currentPrice ?? -Infinity))*p.qty,0);
-      if (Math.max(dailyLoss,realizedLoss+unrealizedLoss) >= card.maxDailyLossUsd) throw new Error('LOSS_LIMIT');
+      let unrealizedLoss = 0n;
+      for (const p of positions) {
+        if (p.avgEntryPrice == null || p.currentPrice == null || !Number.isFinite(p.avgEntryPrice) || !Number.isFinite(p.currentPrice)) throw new Error('LOSS_LIMIT');
+        unrealizedLoss += adverseLossCents(p.avgEntryPrice, p.currentPrice, p.qty);
+      }
+      const lossCap = cents(card.maxDailyLossUsd);
+      if (realizedLoss + unrealizedLoss >= lossCap || reportedLossCents(dailyLoss) >= lossCap) throw new Error('LOSS_LIMIT');
       const snapshotExposure = positions.reduce((sum,p)=>sum+cents(p.currentPrice ?? Number.NaN)*BigInt(Math.ceil(p.qty)),0n);
       const allocatedExposure = entries.reduce((sum,e)=> {
-        const acquired = Math.max(0,Number(e.filled_qty)-this.store.getState(String(e.rule_id)).soldQty);
+        const acquired = Math.max(0,Number(e.filled_qty)-(states.get(String(e.rule_id))?.soldQty ?? 0));
         const original = JSON.parse(String(e.intent)) as GateIntent;
         return sum+cents(original.limitPrice)*BigInt(Math.ceil(acquired));
       },0n);

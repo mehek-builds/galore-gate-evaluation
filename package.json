@@ -15,6 +15,7 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
+    "bench": "tsx bench/hot-path.ts",
     "start": "node dist/evaluation/cli.js serve",
     "evaluate": "node dist/evaluation/cli.js verify",
     "agent": "node dist/evaluation/cli.js agent",
@@ -31,6 +32,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "fast-check": "^4.11.0",
     "tsx": "^4.0.0",
     "typescript": "^5.0.0",
     "vitest": "^4.0.0"
