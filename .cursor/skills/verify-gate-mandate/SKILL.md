@@ -20,7 +20,7 @@ If none of those changed, stop.
 
 ## What is checked
 
-At commit `c3688e1` (branch `cursor/no-comments-dcd1` plus this verification):
+At commit `6cfad69`:
 
 - `verify/tla/Mandate.tla` `ActiveAuthorization` and `RevokeIsTerminal`. A standing authorization exists only while the mandate is active and not halted. Revoke clears it. Matches `OrderGate.permission`, `revokeMandate`, and `halt`.
 - `verify/tla/Decision.tla` `PassRequiresEveryCheck`. Outcome `pass` requires signed, symbol, levels, loss, and buying power, and a non-live broker. Matches the pure checks inside `OrderGate.decide` after the broker reads.
