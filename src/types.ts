@@ -36,7 +36,7 @@ export interface AssetInfo {
   fractionalExtendedHours: boolean;
 }
 
-export type OrderStatus = 'open' | 'filled' | 'canceled' | 'rejected' | 'expired';
+export type OrderStatus = 'open' | 'filled' | 'canceled' | 'rejected' | 'expired' | 'unknown';
 
 export interface BrokerOrder {
   id: string;

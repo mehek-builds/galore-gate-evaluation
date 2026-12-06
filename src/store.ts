@@ -36,7 +36,7 @@ export interface OrderRow {
   symbol: string;
   qty: number;
   limitPrice: number;
-  status: 'submitting' | 'open' | 'filled' | 'canceled' | 'rejected' | 'expired' | 'failed';
+  status: 'submitting' | 'open' | 'filled' | 'canceled' | 'rejected' | 'expired' | 'failed' | 'unknown';
   filledQty: number;
   filledAvgPrice: number | null;
   trigger: SellTrigger;

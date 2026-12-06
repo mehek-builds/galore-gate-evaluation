@@ -25,9 +25,14 @@ export function quantityCap(input: {
   return Math.min(input.maxQty, Number(cents(input.maxOrderUsd) / limit), Number(cents(input.maxRiskUsd) / perShare));
 }
 
+export function buyingPowerCents(buyingPower: number): bigint {
+  if (!Number.isFinite(buyingPower) || buyingPower < 0) return -1n;
+  return BigInt(Math.floor(buyingPower * 100 + 1e-6));
+}
+
 export function costWithinBuyingPower(buyingPower: number, limitPrice: number, qty: number): boolean {
   if (!Number.isFinite(buyingPower) || buyingPower < 0 || !Number.isInteger(qty) || qty < 0) return false;
-  return cents(buyingPower) >= cents(limitPrice) * BigInt(qty);
+  return buyingPowerCents(buyingPower) >= cents(limitPrice) * BigInt(qty);
 }
 
 export function adverseLossCents(entry: number, mark: number, qty: number): bigint {

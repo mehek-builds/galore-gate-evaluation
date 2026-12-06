@@ -16,10 +16,15 @@ export function quantityCap(input) {
         return 0;
     return Math.min(input.maxQty, Number(cents(input.maxOrderUsd) / limit), Number(cents(input.maxRiskUsd) / perShare));
 }
+export function buyingPowerCents(buyingPower) {
+    if (!Number.isFinite(buyingPower) || buyingPower < 0)
+        return -1n;
+    return BigInt(Math.floor(buyingPower * 100 + 1e-6));
+}
 export function costWithinBuyingPower(buyingPower, limitPrice, qty) {
     if (!Number.isFinite(buyingPower) || buyingPower < 0 || !Number.isInteger(qty) || qty < 0)
         return false;
-    return cents(buyingPower) >= cents(limitPrice) * BigInt(qty);
+    return buyingPowerCents(buyingPower) >= cents(limitPrice) * BigInt(qty);
 }
 export function adverseLossCents(entry, mark, qty) {
     if (!Number.isFinite(entry) || !Number.isFinite(mark) || !Number.isFinite(qty) || qty < 0)

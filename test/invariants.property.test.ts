@@ -8,7 +8,7 @@ import { createApp } from '../src/app.js';
 import { PaperBroker } from '../src/broker/paper.js';
 import { DEFAULT_PARAMS } from '../src/config.js';
 import { canonicalJson, sha256 } from '../src/crypto.js';
-import { adverseLossCents, cents, quantityCap, reportedLossCents, wholeShareQty } from '../src/money.js';
+import { adverseLossCents, buyingPowerCents, cents, costWithinBuyingPower, quantityCap, reportedLossCents, wholeShareQty } from '../src/money.js';
 import { startEvaluation, EVALUATION_VERSION } from '../src/evaluation/runtime.js';
 import { SimClock } from '../src/sim.js';
 import type { GateMandateInput } from '../src/gate.js';
@@ -202,5 +202,22 @@ describe('contract version', () => {
     expect(EVALUATION_VERSION).toBe('0.1.0-eval.1');
     await started.close();
     rmSync(directory, { recursive: true, force: true });
+  });
+
+  it('floors buying power so half a cent does not cover a one-cent order', () => {
+    expect(buyingPowerCents(0.005)).toBe(0n);
+    expect(costWithinBuyingPower(0.005, 0.01, 1)).toBe(false);
+    expect(costWithinBuyingPower(1, 1, 1)).toBe(true);
+  });
+
+  it('a null position mark is an unknown exposure, not a loss-cap breach', async () => {
+    const t = setup();
+    const real = t.broker.getPositions.bind(t.broker);
+    t.broker.getPositions = async () => [...await real(), { symbol: 'MSFT', qty: 1, qtyAvailable: 1, side: 'long', avgEntryPrice: null, currentPrice: null }];
+    const result = await t.app.gate.submit(t.account.id, 'agent-A', t.intent);
+    expect(result.outcome).toBe('HOLD');
+    expect(result.reason).toBe('EXPOSURE_UNKNOWN');
+    expect(t.broker.calls.filter(call => call.method === 'submitLimitBuy')).toHaveLength(0);
+    t.app.store.close();
   });
 });

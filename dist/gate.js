@@ -408,7 +408,7 @@ export class OrderGate {
                 if (!costWithinBuyingPower(buyingPower, intent.limitPrice, qty))
                     throw new Error('BUYING_POWER');
                 for (const p of positions)
-                    if (!Number.isFinite(p.qty) || p.qty < 0 || (p.currentPrice != null && !Number.isFinite(p.currentPrice)) || (p.avgEntryPrice != null && !Number.isFinite(p.avgEntryPrice)) || !quotes[p.symbol] || !('ref' in referencePrice(quotes[p.symbol], this.now(), this.params)))
+                    if (p.avgEntryPrice == null || p.currentPrice == null || !Number.isFinite(p.qty) || p.qty < 0 || !Number.isFinite(p.currentPrice) || !Number.isFinite(p.avgEntryPrice) || !quotes[p.symbol] || !('ref' in referencePrice(quotes[p.symbol], this.now(), this.params)))
                         throw new Error('EXPOSURE_UNKNOWN');
             }
             catch (e) {
@@ -452,7 +452,7 @@ export class OrderGate {
                     let unrealizedLoss = 0n;
                     for (const p of positions) {
                         if (p.avgEntryPrice == null || p.currentPrice == null || !Number.isFinite(p.avgEntryPrice) || !Number.isFinite(p.currentPrice))
-                            throw new Error('LOSS_LIMIT');
+                            throw new Error('EXPOSURE_UNKNOWN');
                         unrealizedLoss += adverseLossCents(p.avgEntryPrice, p.currentPrice, p.qty);
                     }
                     const lossCap = cents(card.maxDailyLossUsd);

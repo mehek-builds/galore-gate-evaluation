@@ -316,11 +316,9 @@ export class Runner {
         }
         if (bo.filledQty < row.filledQty - 1e-9)
             return;
-        if (bo.status === 'filled' && bo.filledQty + 1e-9 < row.qty) {
-            this.auditOnChange(`order:${row.clientOrderId}:shortfill`, accountId, row.ruleId, 'broker_error', { clientOrderId: row.clientOrderId, error: 'filled status reported fewer shares than the order; reservation retained' });
-            return;
-        }
-        const closed = row.status === 'filled' || row.status === 'canceled' || row.status === 'expired' || row.status === 'rejected';
+        const shortFilled = bo.status === 'filled' && bo.filledQty + 1e-9 < row.qty;
+        const status = shortFilled ? 'unknown' : bo.status;
+        const closed = row.status === 'filled' || row.status === 'canceled' || row.status === 'expired' || row.status === 'rejected' || row.status === 'unknown';
         if (closed && bo.status === 'open')
             return;
         const delta = roundQty(bo.filledQty - row.filledQty);
@@ -332,11 +330,16 @@ export class Runner {
             const price = bo.filledAvgPrice !== null ? (bo.filledQty * bo.filledAvgPrice - prevNotional) / delta : null;
             this.audit(accountId, row.ruleId, 'fill', { clientOrderId: row.clientOrderId, qty: delta, price: price !== null ? Math.round(price * 1e4) / 1e4 : null, totalFilled: bo.filledQty });
         }
-        if (bo.status !== row.status || delta !== 0 || row.brokerOrderId !== bo.id) {
-            this.store.updateOrder(row.clientOrderId, { status: bo.status, brokerOrderId: bo.id, filledQty: bo.filledQty, filledAvgPrice: bo.filledAvgPrice }, now);
-            if (bo.status !== 'open' && bo.status !== 'filled') {
+        if (status !== row.status || delta !== 0 || row.brokerOrderId !== bo.id) {
+            this.store.updateOrder(row.clientOrderId, { status, brokerOrderId: bo.id, filledQty: bo.filledQty, filledAvgPrice: bo.filledAvgPrice }, now);
+            if (status !== 'open' && status !== 'filled') {
                 this.audit(accountId, row.ruleId, 'order_closed', { clientOrderId: row.clientOrderId, status: bo.rawStatus, filledQty: bo.filledQty });
             }
+        }
+        if (shortFilled) {
+            this.auditOnChange(`order:${row.clientOrderId}:shortfill`, accountId, row.ruleId, 'broker_error', { clientOrderId: row.clientOrderId, error: 'filled status reported fewer shares than the order; booked fill kept and remainder reserved' });
+            this.store.db.prepare('UPDATE gate_mandates SET halted=1 WHERE account_id=?').run(accountId);
+            this.audit(accountId, row.ruleId, 'gate_entries_halted', { protection: 'existing signed Night Stop exits remain active' });
         }
     }
     async cancelRow(broker, row, reason) {
