@@ -1,6 +1,6 @@
 import type { EngineParams } from './config.js';
 import { pctChange } from './price.js';
-import { isProtectable, isTradable } from './sessions.js';
+import { isTradable } from './sessions.js';
 import type { Quote, Rule, RuleState, SellTrigger, Session } from './types.js';
 
 export interface EngineInput {

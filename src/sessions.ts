@@ -1,4 +1,4 @@
-import type { ProtectableSession, Session } from './types.js';
+import type { Session } from './types.js';
 
 /**
  * NYSE full-day closures. Overnight sessions are tied to the trading day they lead into,
@@ -33,13 +33,19 @@ export interface EtParts {
   minuteOfDay: number;
 }
 
+let cachedEtMs = Number.NaN;
+let cachedEt: EtParts | undefined;
+
 export function etParts(ms: number): EtParts {
+  if (ms === cachedEtMs && cachedEt) return cachedEt;
   const parts = Object.fromEntries(etFormatter.formatToParts(new Date(ms)).map((p) => [p.type, p.value]));
-  return {
+  cachedEtMs = ms;
+  cachedEt = {
     date: `${parts.year}-${parts.month}-${parts.day}`,
     weekday: WEEKDAYS[parts.weekday as string] ?? 0,
     minuteOfDay: Number(parts.hour) * 60 + Number(parts.minute),
   };
+  return cachedEt;
 }
 
 function nextDate(date: string): string {
@@ -67,10 +73,6 @@ export function sessionAt(ms: number): Session {
   if (EARLY_CLOSE_DAYS.has(date)) return m < 13 * 60 ? 'regular' : m < 17 * 60 ? 'after_hours' : 'closed';
   if (m < 16 * 60) return 'regular';
   return 'after_hours';
-}
-
-export function isProtectable(session: Session): session is ProtectableSession {
-  return session === 'overnight' || session === 'pre_market' || session === 'after_hours' || session === 'weekend';
 }
 
 /** Whether Night Stop may place orders in this session at all. */

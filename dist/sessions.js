@@ -21,13 +21,19 @@ const etFormatter = new Intl.DateTimeFormat('en-US', {
     hourCycle: 'h23',
 });
 const WEEKDAYS = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+let cachedEtMs = Number.NaN;
+let cachedEt;
 export function etParts(ms) {
+    if (ms === cachedEtMs && cachedEt)
+        return cachedEt;
     const parts = Object.fromEntries(etFormatter.formatToParts(new Date(ms)).map((p) => [p.type, p.value]));
-    return {
+    cachedEtMs = ms;
+    cachedEt = {
         date: `${parts.year}-${parts.month}-${parts.day}`,
         weekday: WEEKDAYS[parts.weekday] ?? 0,
         minuteOfDay: Number(parts.hour) * 60 + Number(parts.minute),
     };
+    return cachedEt;
 }
 function nextDate(date) {
     const d = new Date(`${date}T12:00:00Z`);
@@ -60,9 +66,6 @@ export function sessionAt(ms) {
     if (m < 16 * 60)
         return 'regular';
     return 'after_hours';
-}
-export function isProtectable(session) {
-    return session === 'overnight' || session === 'pre_market' || session === 'after_hours' || session === 'weekend';
 }
 /** Whether Night Stop may place orders in this session at all. */
 export function isTradable(session, weekendTradingEnabled) {

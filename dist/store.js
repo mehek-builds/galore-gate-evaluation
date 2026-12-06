@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS orders (
   created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS orders_rule ON orders(rule_id, status);
+CREATE INDEX IF NOT EXISTS orders_account ON orders(account_id, created_at);
 CREATE TABLE IF NOT EXISTS audit (
   seq INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, account_id TEXT, rule_id TEXT,
   kind TEXT NOT NULL, data TEXT NOT NULL, prev_hash TEXT NOT NULL, hash TEXT NOT NULL
@@ -95,6 +96,17 @@ function toOrderRow(r) {
         updatedAt: Number(r.updated_at),
     };
 }
+function rowToState(ruleId, r) {
+    return {
+        ruleId,
+        lastObservedAt: r?.last_observed_at == null ? null : Number(r.last_observed_at),
+        softBreachSince: r?.soft_breach_since == null ? null : Number(r.soft_breach_since),
+        selling: r?.selling ?? null,
+        sellingSince: r?.selling_since == null ? null : Number(r.selling_since),
+        soldQty: Number(r?.sold_qty ?? 0),
+        orderSeq: Number(r?.order_seq ?? 0),
+    };
+}
 /** What the user signs. Everything Night Stop may act on is in here. */
 export function ruleCard(rule) {
     return {
@@ -114,6 +126,16 @@ export class Store {
     db;
     constructor(path = ':memory:') {
         this.db = new DatabaseSync(path);
+        const cache = new Map();
+        const nativePrepare = this.db.prepare.bind(this.db);
+        this.db.prepare = ((sql) => {
+            let statement = cache.get(sql);
+            if (!statement) {
+                statement = nativePrepare(sql);
+                cache.set(sql, statement);
+            }
+            return statement;
+        });
         this.db.exec(SCHEMA);
         this.migrate();
     }
@@ -373,15 +395,34 @@ export class Store {
     }
     getState(ruleId) {
         const r = this.db.prepare('SELECT * FROM rule_state WHERE rule_id = ?').get(ruleId);
-        return {
-            ruleId,
-            lastObservedAt: r?.last_observed_at == null ? null : Number(r.last_observed_at),
-            softBreachSince: r?.soft_breach_since === null || r?.soft_breach_since === undefined ? null : Number(r.soft_breach_since),
-            selling: r?.selling ?? null,
-            sellingSince: r?.selling_since === null || r?.selling_since === undefined ? null : Number(r.selling_since),
-            soldQty: Number(r?.sold_qty ?? 0),
-            orderSeq: Number(r?.order_seq ?? 0),
-        };
+        return rowToState(ruleId, r);
+    }
+    /** One read for every rule a gate decision has to mark. Missing rows match getState's defaults. */
+    getStates(ruleIds) {
+        const ids = [...new Set(ruleIds)];
+        const out = new Map();
+        for (let i = 0; i < ids.length; i += 200) {
+            const chunk = ids.slice(i, i + 200);
+            const rows = this.db.prepare(`SELECT * FROM rule_state WHERE rule_id IN (${chunk.map(() => '?').join(',')})`).all(...chunk);
+            for (const row of rows)
+                out.set(String(row.rule_id), rowToState(String(row.rule_id), row));
+        }
+        for (const id of ids)
+            if (!out.has(id))
+                out.set(id, rowToState(id));
+        return out;
+    }
+    /** Sell orders for an account, grouped by rule, oldest first. Same order as ordersForRule. */
+    sellsByRule(accountId) {
+        const grouped = new Map();
+        for (const order of this.db.prepare('SELECT * FROM orders WHERE account_id = ? ORDER BY created_at').all(accountId).map(toOrderRow)) {
+            const list = grouped.get(order.ruleId);
+            if (list)
+                list.push(order);
+            else
+                grouped.set(order.ruleId, [order]);
+        }
+        return grouped;
     }
     saveState(s) {
         this.db
