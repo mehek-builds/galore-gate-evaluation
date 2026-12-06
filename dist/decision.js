@@ -1,0 +1,58 @@
+import { rustJson } from './wasm-core.js';
+/** The TypeScript decision. Rust `limit_decision` is checked against this. */
+export function limitDecision(facts) {
+    if (facts.qty < 1)
+        return { outcome: 'BLOCK', reason: 'BELOW_WHOLE_SHARE_MINIMUM', qty: 0 };
+    let qty = facts.qty;
+    if (qty > facts.cap) {
+        if (!facts.resizeDown)
+            return { outcome: 'BLOCK', reason: 'SIZE_OR_RISK_LIMIT', qty: 0 };
+        if (facts.cap < 1 || facts.cap / qty * 100 < facts.minRetainedPct)
+            return { outcome: 'HOLD', reason: 'RESIZE_REQUIRES_REVIEW', qty: 0 };
+        qty = facts.cap;
+    }
+    if (facts.lossCents >= facts.lossCapCents || facts.reportedLossCents >= facts.lossCapCents)
+        return { outcome: 'BLOCK', reason: 'LOSS_LIMIT', qty: 0 };
+    if (facts.buyingCents < facts.orderCostCents)
+        return { outcome: 'HOLD', reason: 'BUYING_POWER', qty: 0 };
+    if (facts.exposureCents + facts.addedExposureCents > facts.exposureCapCents)
+        return { outcome: 'BLOCK', reason: 'EXPOSURE_LIMIT', qty: 0 };
+    return { outcome: 'ALLOW', reason: 'ALLOW', qty };
+}
+export function decisionCore() {
+    return process.env['GALORE_DECISION_CORE'] === 'rust' ? 'rust' : 'ts';
+}
+export function limitDecisionSelected(facts) {
+    if (decisionCore() === 'ts')
+        return limitDecision(facts);
+    const parsed = rustJson({
+        Limits: {
+            qty: facts.qty,
+            cap: facts.cap,
+            resize_down: facts.resizeDown,
+            min_retained_pct: facts.minRetainedPct,
+            loss_cents: Number(facts.lossCents),
+            reported_loss_cents: Number(facts.reportedLossCents),
+            loss_cap_cents: Number(facts.lossCapCents),
+            buying_cents: Number(facts.buyingCents),
+            order_cost_cents: Number(facts.orderCostCents),
+            exposure_cents: Number(facts.exposureCents),
+            added_exposure_cents: Number(facts.addedExposureCents),
+            exposure_cap_cents: Number(facts.exposureCapCents),
+        },
+    });
+    if (typeof parsed !== 'object' || parsed === null || !('Limits' in parsed))
+        return { outcome: 'BLOCK', reason: 'INVALID_OR_UNSUPPORTED_ORDER', qty: 0 };
+    const limits = parsed['Limits'];
+    if (typeof limits !== 'object' || limits === null || !('outcome' in limits) || !('reason' in limits) || !('qty' in limits)) {
+        return { outcome: 'BLOCK', reason: 'INVALID_OR_UNSUPPORTED_ORDER', qty: 0 };
+    }
+    const outcome = limits['outcome'];
+    const reason = limits['reason'];
+    const qty = limits['qty'];
+    if ((outcome !== 'ALLOW' && outcome !== 'BLOCK' && outcome !== 'HOLD') || typeof reason !== 'string' || typeof qty !== 'number') {
+        return { outcome: 'BLOCK', reason: 'INVALID_OR_UNSUPPORTED_ORDER', qty: 0 };
+    }
+    return { outcome, reason, qty };
+}
+//# sourceMappingURL=decision.js.map

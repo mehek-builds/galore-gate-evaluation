@@ -629,19 +629,19 @@ export class Runner {
         if (n?.email && account.email) {
             try {
                 await n.email(account.email, `Night Stop: your morning report (${local.date})`, textToHtml(body), body);
-                delivery.email = 'sent';
+                delivery['email'] = 'sent';
             }
             catch (e) {
-                delivery.email = `failed: ${e.message}`;
+                delivery['email'] = `failed: ${e.message}`;
             }
         }
         if (n?.sms && account.phone) {
             try {
                 await n.sms(account.phone, body);
-                delivery.sms = 'sent';
+                delivery['sms'] = 'sent';
             }
             catch (e) {
-                delivery.sms = `failed: ${e.message}`;
+                delivery['sms'] = `failed: ${e.message}`;
             }
         }
         this.store.setReportDelivery(accountId, local.date, delivery);

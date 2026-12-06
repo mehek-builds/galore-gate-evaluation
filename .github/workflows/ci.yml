@@ -1,0 +1,23 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - run: npm ci
+      - run: npx tsc -p tsconfig.json --noEmit
+      - run: node scripts/check-no-casts.mjs
+      - run: cargo clippy --manifest-path crates/gate-core/Cargo.toml --release -- -D warnings -D clippy::pedantic
+      - run: cargo test --manifest-path crates/gate-core/Cargo.toml --release
+      - run: cargo build --manifest-path crates/gate-core/Cargo.toml --release
+      - run: npm test
+      - run: GALORE_DECISION_CORE=rust npx vitest run test/core-equivalence.test.ts test/gate.test.ts

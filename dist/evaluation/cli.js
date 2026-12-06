@@ -57,7 +57,7 @@ async function main() {
             const member = await evaluationClient(config, 'member');
             try {
                 const inspection = data(await call(member, 'evaluation_control', { action: 'inspect' }));
-                const now = Number(inspection.now);
+                const now = Number(inspection['now']);
                 if (command === 'example')
                     print({ permissions: fixturePermissions(config, now),
                         orderAfterMemberConfirmation: fixtureOrder('REPLACE_WITH_CONFIRMED_MANDATE_ID', now),
@@ -107,7 +107,7 @@ async function main() {
                 print(displayCard);
                 if (!process.stdin.isTTY || !process.stdout.isTTY)
                     throw new Error('Interactive member review required. No permission was signed.');
-                if (typeof card.reviewToken !== 'string')
+                if (typeof card['reviewToken'] !== 'string')
                     throw new Error('This stored card is not currently signable');
                 const terminal = createInterface({ input: process.stdin, output: process.stdout });
                 let answer;
@@ -119,7 +119,7 @@ async function main() {
                 }
                 if (answer !== `SIGN ${id}`)
                     throw new Error('Member did not confirm the exact card');
-                print(await call(member, 'sign_order_mandate', { mandate_id: id, card_hash: card.cardHash, review_token: card.reviewToken }));
+                print(await call(member, 'sign_order_mandate', { mandate_id: id, card_hash: card['cardHash'], review_token: card['reviewToken'] }));
             }
             else if (action === 'show') {
                 if (!args[1])

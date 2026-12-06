@@ -54,7 +54,7 @@ async function main() {
       const member = await evaluationClient(config, 'member');
       try {
         const inspection = data(await call(member, 'evaluation_control', { action: 'inspect' }));
-        const now = Number(inspection.now);
+        const now = Number(inspection['now']);
         if (command === 'example') print({ permissions: fixturePermissions(config, now),
           orderAfterMemberConfirmation: fixtureOrder('REPLACE_WITH_CONFIRMED_MANDATE_ID', now),
           note: 'Illustrative AAPL fixture and scripted prices, not an investment recommendation. These fields create no permission or order.' });
@@ -86,13 +86,13 @@ async function main() {
         const card = data(await call(member, 'get_order_mandate', { mandate_id: id }));
         const { reviewToken: privateToken, ...displayCard } = card; void privateToken; print(displayCard);
         if (!process.stdin.isTTY || !process.stdout.isTTY) throw new Error('Interactive member review required. No permission was signed.');
-        if (typeof card.reviewToken !== 'string') throw new Error('This stored card is not currently signable');
+        if (typeof card['reviewToken'] !== 'string') throw new Error('This stored card is not currently signable');
         const terminal = createInterface({ input: process.stdin, output: process.stdout });
         let answer: string;
         try { answer = await terminal.question(`Review the actual card above. Type SIGN ${id} to confirm: `); }
         finally { terminal.close(); }
         if (answer !== `SIGN ${id}`) throw new Error('Member did not confirm the exact card');
-        print(await call(member, 'sign_order_mandate', { mandate_id: id, card_hash: card.cardHash, review_token: card.reviewToken }));
+        print(await call(member, 'sign_order_mandate', { mandate_id: id, card_hash: card['cardHash'], review_token: card['reviewToken'] }));
       } else if (action === 'show') {
         if (!args[1]) throw new Error('member show requires a mandate ID');
         const card = data(await call(member, 'get_order_mandate', { mandate_id: args[1] }));

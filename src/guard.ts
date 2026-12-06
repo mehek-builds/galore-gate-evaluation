@@ -13,7 +13,7 @@ export interface GuardContext {
   openOrdersForRule: BrokerOrder[];
   soldQty: number;
   /** Confirmed remaining acquisition for a Gate child, independent of the signed maximum. */
-  acquiredRemaining?: number;
+  acquiredRemaining?: number | undefined;
   session: Session;
   weekendTradingEnabled: boolean;
   platformHalted: boolean;

@@ -54,17 +54,17 @@ export function decimalString(v: number, maxDecimals = 9): string {
 
 export function toOrder(o: Record<string, unknown>): BrokerOrder {
   return {
-    id: String(o.id),
-    clientOrderId: String(o.client_order_id ?? ''),
-    symbol: String(o.symbol),
-    side: o.side === 'buy' ? 'buy' : 'sell',
-    qty: n(o.qty),
-    filledQty: n(o.filled_qty),
-    filledAvgPrice: nOrNull(o.filled_avg_price),
-    limitPrice: nOrNull(o.limit_price),
-    status: mapAlpacaStatus(String(o.status)),
-    rawStatus: String(o.status),
-    submittedAt: Date.parse(String(o.submitted_at ?? o.created_at ?? '')) || 0,
+    id: String(o['id']),
+    clientOrderId: String(o['client_order_id'] ?? ''),
+    symbol: String(o['symbol']),
+    side: o['side'] === 'buy' ? 'buy' : 'sell',
+    qty: n(o['qty']),
+    filledQty: n(o['filled_qty']),
+    filledAvgPrice: nOrNull(o['filled_avg_price']),
+    limitPrice: nOrNull(o['limit_price']),
+    status: mapAlpacaStatus(String(o['status'])),
+    rawStatus: String(o['status']),
+    submittedAt: Date.parse(String(o['submitted_at'] ?? o['created_at'] ?? '')) || 0,
   };
 }
 
@@ -91,7 +91,7 @@ export class AlpacaBroker implements Broker {
       h['APCA-API-KEY-ID'] = a.keyId;
       h['APCA-API-SECRET-KEY'] = a.secretKey;
     } else {
-      h.authorization = `Bearer ${a.accessToken}`;
+      h['authorization'] = `Bearer ${a.accessToken}`;
     }
     return h;
   }
@@ -103,7 +103,7 @@ export class AlpacaBroker implements Broker {
       const res = await this.fetchImpl(base + path, {
         method: init.method ?? 'GET',
         headers: { ...this.headers(), ...(init.body ? { 'content-type': 'application/json' } : {}) },
-        body: init.body ? JSON.stringify(init.body) : undefined,
+        ...(init.body ? { body: JSON.stringify(init.body) } : {}),
         signal: ctrl.signal,
       });
       const text = await res.text();
@@ -130,24 +130,24 @@ export class AlpacaBroker implements Broker {
 
   async getPositions(): Promise<Position[]> {
     const rows = (await this.trading('/v2/positions')) as Record<string, unknown>[];
-    if (!Array.isArray(rows) || rows.some(p => p.qty == null || !Number.isFinite(Number(p.qty)) || !Number.isFinite(Number(p.qty_available ?? p.qty)) || !['long','short'].includes(String(p.side)))) throw new BrokerError('invalid broker position payload');
+    if (!Array.isArray(rows) || rows.some(p => p['qty'] == null || !Number.isFinite(Number(p['qty'])) || !Number.isFinite(Number(p['qty_available'] ?? p['qty'])) || !['long','short'].includes(String(p['side'])))) throw new BrokerError('invalid broker position payload');
     return rows.map((p) => ({
-      symbol: String(p.symbol),
-      qty: Math.abs(n(p.qty)),
-      qtyAvailable: Math.abs(n(p.qty_available ?? p.qty)),
-      side: p.side === 'short' ? 'short' : 'long',
-      currentPrice: nOrNull(p.current_price),
-      avgEntryPrice: nOrNull(p.avg_entry_price),
+      symbol: String(p['symbol']),
+      qty: Math.abs(n(p['qty'])),
+      qtyAvailable: Math.abs(n(p['qty_available'] ?? p['qty'])),
+      side: p['side'] === 'short' ? 'short' : 'long',
+      currentPrice: nOrNull(p['current_price']),
+      avgEntryPrice: nOrNull(p['avg_entry_price']),
     }));
   }
 
   async getAsset(symbol: string): Promise<AssetInfo> {
     const a = (await this.trading(`/v2/assets/${encodeURIComponent(symbol)}`)) as Record<string, unknown>;
-    const attrs = Array.isArray(a.attributes) ? (a.attributes as string[]) : [];
+    const attrs = Array.isArray(a['attributes']) ? (a['attributes'] as string[]) : [];
     return {
-      symbol: String(a.symbol),
-      tradable: a.tradable === true,
-      fractionable: a.fractionable === true,
+      symbol: String(a['symbol']),
+      tradable: a['tradable'] === true,
+      fractionable: a['fractionable'] === true,
       overnightTradable: attrs.includes('overnight_tradable'),
       overnightHalted: attrs.includes('overnight_halted'),
       fractionalExtendedHours: attrs.includes('fractional_eh_enabled'),
@@ -164,7 +164,7 @@ export class AlpacaBroker implements Broker {
     const body = (await this.request(DATA_BASE, `/v2/stocks/quotes/latest?${qs}`)) as { quotes?: Record<string, Record<string, unknown>> };
     const out: Record<string, Quote> = {};
     for (const [sym, q] of Object.entries(body?.quotes ?? {})) {
-      out[sym] = { symbol: sym, bid: q.bp == null ? NaN : Number(q.bp), ask: q.ap == null ? NaN : Number(q.ap), bidSize: n(q.bs), askSize: n(q.as), t: Date.parse(String(q.t)) };
+      out[sym] = { symbol: sym, bid: q['bp'] == null ? NaN : Number(q['bp']), ask: q['ap'] == null ? NaN : Number(q['ap']), bidSize: n(q['bs']), askSize: n(q['as']), t: Date.parse(String(q['t'])) };
     }
     return out;
   }
@@ -177,8 +177,8 @@ export class AlpacaBroker implements Broker {
     const body = (await this.request(DATA_BASE, `/v2/stocks/bars?${qs}`)) as { bars?: Record<string, Record<string, unknown>[]> };
     const out: Record<string, number> = {};
     for (const [sym, bars] of Object.entries(body?.bars ?? {})) {
-      const bar = bars.find((b) => etParts(Date.parse(String(b.t))).date === date);
-      if (bar && n(bar.c) > 0) out[sym] = n(bar.c);
+      const bar = bars.find((b) => etParts(Date.parse(String(b['t']))).date === date);
+      if (bar && n(bar['c']) > 0) out[sym] = n(bar['c']);
     }
     return out;
   }
@@ -208,20 +208,20 @@ export class AlpacaBroker implements Broker {
 
   async getBuyingPower(): Promise<number> {
     const account = await this.trading('/v2/account') as Record<string, unknown>;
-    const value = Number(account.buying_power);
-    if (!Number.isFinite(value) || value < 0 || account.trading_blocked === true) throw new BrokerError('buying power unavailable or trading blocked');
+    const value = Number(account['buying_power']);
+    if (!Number.isFinite(value) || value < 0 || account['trading_blocked'] === true) throw new BrokerError('buying power unavailable or trading blocked');
     return value;
   }
 
   async getDailyLoss(): Promise<number> {
     const account=await this.trading('/v2/account') as Record<string,unknown>;
-    const equity=Number(account.equity),previous=Number(account.last_equity);
-    if(account.equity==null||account.last_equity==null||!Number.isFinite(equity)||!Number.isFinite(previous))throw new BrokerError('account loss state unavailable');
+    const equity=Number(account['equity']),previous=Number(account['last_equity']);
+    if(account['equity']==null||account['last_equity']==null||!Number.isFinite(equity)||!Number.isFinite(previous))throw new BrokerError('account loss state unavailable');
     // Alpaca documents last_equity as 16:00 ET on balance_asof. Query activity
     // creation times strictly after that snapshot, not midnight of its date:
     // pre-baseline deposits are already included in last_equity.
     const baselineDate=regularCloseBefore((this.opts.now??Date.now)());
-    if(account.balance_asof!==baselineDate)throw new BrokerError('account loss baseline is stale or unavailable');
+    if(account['balance_asof']!==baselineDate)throw new BrokerError('account loss baseline is stale or unavailable');
     const baseline=localOccurrence(baselineDate,16*60,'America/New_York','first');
     if(baseline===null)throw new BrokerError('account loss baseline time unavailable');
     const after=new Date(baseline).toISOString();
@@ -233,15 +233,15 @@ export class AlpacaBroker implements Broker {
       const rows=await this.trading(`/v2/account/activities?${query}`) as Record<string,unknown>[];
       if(!Array.isArray(rows))throw new BrokerError('activity ledger unavailable');
       for(const row of rows){
-        if(row.created_at!=null){const created=Date.parse(String(row.created_at));if(!Number.isFinite(created))throw new BrokerError('activity creation time unavailable');if(created<=baseline)continue;}
-        const type=String(row.activity_type);
+        if(row['created_at']!=null){const created=Date.parse(String(row['created_at']));if(!Number.isFinite(created))throw new BrokerError('activity creation time unavailable');if(created<=baseline)continue;}
+        const type=String(row['activity_type']);
         if(cashTypes.has(type)){
-          if(row.net_amount==null||!Number.isFinite(Number(row.net_amount)))throw new BrokerError('unresolved cash flow in loss calculation');
-          flows+=Math.max(0,Number(row.net_amount));
+          if(row['net_amount']==null||!Number.isFinite(Number(row['net_amount'])))throw new BrokerError('unresolved cash flow in loss calculation');
+          flows+=Math.max(0,Number(row['net_amount']));
         }else if(!incomeTypes.has(type))throw new BrokerError(`unresolved activity type ${type} in loss calculation`);
       }
       if(rows.length<100)return Math.max(0,Math.ceil((previous+flows-equity)*100)/100);
-      const next=String(rows.at(-1)?.id??'');if(!next||next===token)throw new BrokerError('activity pagination is unresolved');token=next;
+      const next=String(rows.at(-1)?.['id']??'');if(!next||next===token)throw new BrokerError('activity pagination is unresolved');token=next;
     }
     throw new BrokerError('activity history incomplete; new entries held');
   }
@@ -249,7 +249,7 @@ export class AlpacaBroker implements Broker {
     const expiresAt=this.opts.auth.type==='oauth'?this.opts.auth.expiresAt??null:null;
     if(expiresAt!==null&&expiresAt<=(this.opts.now??Date.now)())return {connected:false,expiresAt,expiryKnown:true};
     const account=await this.trading('/v2/account') as Record<string,unknown>;
-    return {connected:account.status==='ACTIVE'&&account.trading_blocked===false&&account.account_blocked===false,expiresAt,expiryKnown:expiresAt!==null};
+    return {connected:account['status']==='ACTIVE'&&account['trading_blocked']===false&&account['account_blocked']===false,expiresAt,expiryKnown:expiresAt!==null};
   }
 
   async submitLimitBuy(req: LimitBuyRequest): Promise<BrokerOrder> {

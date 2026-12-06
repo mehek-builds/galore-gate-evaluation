@@ -14,10 +14,10 @@ import { ruleCard } from './store.js';
  */
 export async function paperCheck(opts: { symbol: string; trade: boolean; log: (m: string) => void }) {
   const { log } = opts;
-  const keyId = process.env.ALPACA_KEY_ID;
-  const secretKey = process.env.ALPACA_SECRET_KEY;
+  const keyId = process.env['ALPACA_KEY_ID'];
+  const secretKey = process.env['ALPACA_SECRET_KEY'];
   if (!keyId || !secretKey) throw new Error('Set ALPACA_KEY_ID and ALPACA_SECRET_KEY (paper keys).');
-  if (process.env.ALPACA_PAPER === '0') throw new Error('paper-check only runs against paper accounts.');
+  if (process.env['ALPACA_PAPER'] === '0') throw new Error('paper-check only runs against paper accounts.');
   const broker = new AlpacaBroker({ mode: 'paper', auth: { type: 'keys', keyId, secretKey } });
   const symbol = opts.symbol.toUpperCase();
   const now = Date.now();
@@ -26,14 +26,14 @@ export async function paperCheck(opts: { symbol: string; trade: boolean; log: (m
   log(`Session now: ${session}`);
 
   const asset = await broker.getAsset(symbol);
-  results.asset = asset;
+  results['asset'] = asset;
   log(`Asset ${symbol}: tradable=${asset.tradable} overnight_tradable=${asset.overnightTradable} overnight_halted=${asset.overnightHalted} fractional_eh=${asset.fractionalExtendedHours}`);
 
   const quotes = await broker.getLatestQuotes([symbol, ...DEFAULT_PARAMS.indexSymbols], session);
-  results.quotes = quotes;
+  results['quotes'] = quotes;
   for (const q of Object.values(quotes)) log(`Quote ${q.symbol}: bid ${q.bid} ask ${q.ask} age ${Math.round((now - q.t) / 1000)}s`);
   const closes = await broker.getRegularCloses(DEFAULT_PARAMS.indexSymbols, regularCloseBefore(now));
-  results.indexCloses = closes;
+  results['indexCloses'] = closes;
   log(`Index regular closes (${regularCloseBefore(now)}): ${JSON.stringify(closes)}`);
 
   const positions = await broker.getPositions();
@@ -86,10 +86,10 @@ export async function paperCheck(opts: { symbol: string; trade: boolean; log: (m
   }
   const orders = app.store.ordersForRule(rule.id);
   const audit = app.store.audit({ ruleId: rule.id }).map((e) => ({ kind: e.kind, data: e.data }));
-  results.orders = orders;
-  results.audit = audit;
-  results.ruleStatus = app.store.getRule(rule.id)!.status;
-  results.auditChainIntact = app.store.verifyAuditChain() === null;
+  results['orders'] = orders;
+  results['audit'] = audit;
+  results['ruleStatus'] = app.store.getRule(rule.id)!.status;
+  results['auditChainIntact'] = app.store.verifyAuditChain() === null;
   for (const e of audit) log(`audit ${e.kind} ${JSON.stringify(e.data)}`);
   for (const o of orders) {
     log(`order ${o.clientOrderId}: ${o.status} qty ${o.qty} limit ${o.limitPrice} filled ${o.filledQty} @ ${o.filledAvgPrice}`);
@@ -97,6 +97,6 @@ export async function paperCheck(opts: { symbol: string; trade: boolean; log: (m
   }
   // Leave nothing behind.
   await app.runner.killAll(acct.id, 'paper-check cleanup');
-  log(`Rule ended as: ${results.ruleStatus}`);
+  log(`Rule ended as: ${results['ruleStatus']}`);
   return results;
 }

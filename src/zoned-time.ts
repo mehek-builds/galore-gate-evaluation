@@ -12,7 +12,7 @@ function zoneParts(ms: number, zone: string) {
 
 export function localParts(ms: number, zone: string) {
   const parts = zoneParts(ms, zone);
-  return { date: `${parts.year}-${parts.month}-${parts.day}`, minute: Number(parts.hour) * 60 + Number(parts.minute) };
+  return { date: `${parts['year']}-${parts['month']}-${parts['day']}`, minute: Number(parts['hour']) * 60 + Number(parts['minute']) };
 }
 
 export function localOccurrence(date: string, minute: number, zone: string, fold: 'first' | 'second'): number | null {

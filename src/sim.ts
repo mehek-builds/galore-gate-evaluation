@@ -99,7 +99,7 @@ export async function runScenario(s: Scenario): Promise<SimResult> {
   const orders = app.store.ordersForRule(rule.id);
   const sold = orders.reduce((a, o) => a + o.filledQty, 0);
   const notional = orders.reduce((a, o) => a + o.filledQty * (o.filledAvgPrice ?? 0), 0);
-  const fills = app.store.audit({ ruleId: rule.id }).filter((e) => e.kind === 'fill').map((e) => Number(e.data.price));
+  const fills = app.store.audit({ ruleId: rule.id }).filter((e) => e.kind === 'fill').map((e) => Number(e.data['price']));
   const report = (await app.runner.maybeSendMorningReport(acct.id, true)) ?? '';
   return {
     scenario: s.name,

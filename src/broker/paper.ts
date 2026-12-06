@@ -67,7 +67,7 @@ export class PaperBroker implements Broker {
   }
 
   /** Set the quote and match resting orders against it. */
-  setQuote(symbol: string, bid: number, ask: number, opts: { bidSize?: number; askSize?: number; t?: number } = {}) {
+  setQuote(symbol: string, bid: number, ask: number, opts: { bidSize?: number | undefined; askSize?: number | undefined; t?: number | undefined } = {}) {
     this.quotes.set(symbol, { symbol, bid, ask, bidSize: opts.bidSize ?? 1_000_000, askSize: opts.askSize ?? 1_000_000, t: opts.t ?? this.now() });
     this.match(symbol);
   }

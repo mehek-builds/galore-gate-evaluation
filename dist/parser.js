@@ -47,8 +47,8 @@ function findLevel(text, patterns) {
     for (const p of patterns) {
         const m = p.exec(text);
         if (m) {
-            const pctGroup = m.groups?.pct;
-            const priceGroup = m.groups?.price;
+            const pctGroup = m.groups?.['pct'];
+            const priceGroup = m.groups?.['price'];
             if (pctGroup !== undefined) {
                 const v = num(pctGroup);
                 if (v !== undefined)
@@ -90,14 +90,16 @@ function findSymbol(text, ctx) {
     const held = Object.keys(ctx.positions).map((s) => s.toUpperCase());
     const tokens = (text.match(/(?<![A-Za-z.$])[A-Za-z]{1,5}(?:\.[A-Za-z])?(?![A-Za-z])/g) ?? []).filter((t) => t.length > 2 || t === t.toUpperCase());
     const heldMatches = [...new Set(tokens.map((t) => t.toUpperCase()).filter((t) => held.includes(t)))];
-    if (heldMatches.length === 1)
-        return { symbol: heldMatches[0] };
+    const heldOnly = heldMatches[0];
+    if (heldMatches.length === 1 && heldOnly !== undefined)
+        return { symbol: heldOnly };
     if (heldMatches.length > 1) {
         return { error: `The text names more than one held symbol (${heldMatches.join(', ')}). Protect one position per rule.` };
     }
     const upper = [...new Set((text.match(/\b[A-Z]{1,5}(?:\.[A-Z])?\b/g) ?? []).filter((t) => !NOT_TICKERS.has(t)))];
-    if (upper.length === 1)
-        return { symbol: upper[0] };
+    const upperOnly = upper[0];
+    if (upper.length === 1 && upperOnly !== undefined)
+        return { symbol: upperOnly };
     if (upper.length > 1)
         return { error: `Could not tell which symbol to protect (${upper.join(', ')}).` };
     return { error: 'No symbol found. Name the stock, for example "protect my 20 NVDA below $160, never sell under $150".' };

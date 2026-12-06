@@ -24,9 +24,9 @@ export function etParts(ms) {
     const parts = Object.fromEntries(etFormatter.formatToParts(new Date(ms)).map((p) => [p.type, p.value]));
     cachedEtMs = ms;
     cachedEt = {
-        date: `${parts.year}-${parts.month}-${parts.day}`,
-        weekday: WEEKDAYS[parts.weekday] ?? 0,
-        minuteOfDay: Number(parts.hour) * 60 + Number(parts.minute),
+        date: `${parts['year']}-${parts['month']}-${parts['day']}`,
+        weekday: WEEKDAYS[parts['weekday']] ?? 0,
+        minuteOfDay: Number(parts['hour']) * 60 + Number(parts['minute']),
     };
     return cachedEt;
 }

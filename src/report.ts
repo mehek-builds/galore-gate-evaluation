@@ -43,39 +43,39 @@ export function buildMorningReport(store: Store, opts: ReportOptions): string {
       const d = e.data;
       switch (e.kind) {
         case 'trigger':
-          out.push(`${fmtTime(e.ts)}: ${d.trigger === 'hard' ? 'Fell below your hard floor' : 'Stayed below your sell-if-it-stays-below price and the drop was confirmed'} at ${money(d.ref)} (${d.reason}). Started selling${d.trigger === 'hard' ? ' in small slices' : ''}.`);
+          out.push(`${fmtTime(e.ts)}: ${d['trigger'] === 'hard' ? 'Fell below your hard floor' : 'Stayed below your sell-if-it-stays-below price and the drop was confirmed'} at ${money(d['ref'])} (${d['reason']}). Started selling${d['trigger'] === 'hard' ? ' in small slices' : ''}.`);
           break;
         case 'order_placed':
-          out.push(`${fmtTime(e.ts)}: Limit sell ${d.qty} at ${money(d.limitPrice)}${d.atFloorMin ? ' (held at your never-sell-for-less-than price)' : ''}.`);
+          out.push(`${fmtTime(e.ts)}: Limit sell ${d['qty']} at ${money(d['limitPrice'])}${d['atFloorMin'] ? ' (held at your never-sell-for-less-than price)' : ''}.`);
           break;
         case 'fill':
-          out.push(`${fmtTime(e.ts)}: Sold ${d.qty} at ${money(d.price)}.`);
+          out.push(`${fmtTime(e.ts)}: Sold ${d['qty']} at ${money(d['price'])}.`);
           break;
         case 'order_blocked':
-          out.push(`${fmtTime(e.ts)}: An order was blocked by a safety check: ${(d.violations as string[]).join('; ')}.`);
+          out.push(`${fmtTime(e.ts)}: An order was blocked by a safety check: ${(d['violations'] as string[]).join('; ')}.`);
           break;
         case 'order_failed':
-          out.push(`${fmtTime(e.ts)}: The broker rejected an order: ${d.error}.`);
+          out.push(`${fmtTime(e.ts)}: The broker rejected an order: ${d['error']}.`);
           break;
         case 'cancel_failed':
-          out.push(`${fmtTime(e.ts)}: Could not cancel order ${d.clientOrderId}: ${d.error}. Check it in your broker.`);
+          out.push(`${fmtTime(e.ts)}: Could not cancel order ${d['clientOrderId']}: ${d['error']}. Check it in your broker.`);
           break;
         case 'not_eligible':
-          out.push(`${fmtTime(e.ts)}: ${rule.symbol} could not be traded in this session (${d.reason}). The position was not protected then.`);
+          out.push(`${fmtTime(e.ts)}: ${rule.symbol} could not be traded in this session (${d['reason']}). The position was not protected then.`);
           break;
         case 'no_data':
-          out.push(`${fmtTime(e.ts)}: No usable quote (${d.reason}). No action taken until data returned.`);
+          out.push(`${fmtTime(e.ts)}: No usable quote (${d['reason']}). No action taken until data returned.`);
           break;
         case 'circuit_breaker':
           out.push(`${fmtTime(e.ts)}: Many protections on ${rule.symbol} triggered at once, so every sale on it slowed down to avoid pushing the price lower.`);
           break;
         case 'broker_error':
-          out.push(`${fmtTime(e.ts)}: Broker error: ${d.error}.`);
+          out.push(`${fmtTime(e.ts)}: Broker error: ${d['error']}.`);
           break;
         case 'rule_killed':
         case 'rule_expired':
         case 'rule_completed':
-          out.push(`${fmtTime(e.ts)}: Protection ${e.kind.slice(5)} (${d.reason}).`);
+          out.push(`${fmtTime(e.ts)}: Protection ${e.kind.slice(5)} (${d['reason']}).`);
           break;
       }
     }

@@ -22,15 +22,15 @@ export class LifecycleWatch {
             const existing = this.store.db.prepare('SELECT * FROM gate_incidents WHERE account_id=? AND rule_id IS ? AND kind=? AND resolved_at IS NULL ORDER BY opened_at DESC LIMIT 1').get(account, rule, kind);
             // A recurrence receives a new occurrence ID. Late acknowledgement of an old
             // notification therefore cannot consume the new occurrence's delivery.
-            const id = existing ? String(existing.id) : newId('incident');
+            const id = existing ? String(existing['id']) : newId('incident');
             this.store.db.prepare("INSERT INTO gate_incidents(id,account_id,rule_id,kind,details,opened_at,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET details=excluded.details,updated_at=excluded.updated_at")
                 .run(id, account, rule, kind, canonicalJson(details), this.now(), this.now());
             if (!existing)
                 this.store.appendAudit({ accountId: account, ruleId: rule, kind: 'critical_incident', data: { incidentId: id, kind, ...details }, ts: this.now() });
-            const delivery = JSON.parse(String(existing?.delivery ?? '{}'));
-            delivery.dashboard = 'persisted';
-            if (!delivery.status)
-                delivery.status = 'queued';
+            const delivery = JSON.parse(String(existing?.['delivery'] ?? '{}'));
+            delivery['dashboard'] = 'persisted';
+            if (!delivery['status'])
+                delivery['status'] = 'queued';
             this.store.db.prepare('UPDATE gate_incidents SET delivery=? WHERE id=?').run(canonicalJson(delivery), id);
         });
     }
@@ -77,20 +77,20 @@ export class LifecycleWatch {
             const rows = this.store.db.prepare("SELECT id FROM gate_incidents WHERE resolved_at IS NULL AND (json_extract(delivery,'$.lastAttempt') IS NULL OR json_extract(delivery,'$.lastAttempt')<=?) ORDER BY opened_at LIMIT 20").all(this.now() - 60000);
             for (const candidate of rows) {
                 const claim = this.store.tx(() => {
-                    const row = this.store.db.prepare('SELECT * FROM gate_incidents WHERE id=? AND resolved_at IS NULL').get(String(candidate.id));
+                    const row = this.store.db.prepare('SELECT * FROM gate_incidents WHERE id=? AND resolved_at IS NULL').get(String(candidate['id']));
                     if (!row)
                         return undefined;
-                    const delivery = JSON.parse(String(row.delivery));
+                    const delivery = JSON.parse(String(row['delivery']));
                     if (Number(delivery.lastAttempt ?? 0) > this.now() - 60000)
                         return undefined;
                     delivery.lastAttempt = this.now();
                     delivery.status = 'sending';
-                    this.store.db.prepare('UPDATE gate_incidents SET delivery=? WHERE id=?').run(canonicalJson(delivery), String(row.id));
+                    this.store.db.prepare('UPDATE gate_incidents SET delivery=? WHERE id=?').run(canonicalJson(delivery), String(row['id']));
                     return { row, delivery };
                 });
                 if (!claim)
                     continue;
-                const { row, delivery } = claim, member = this.store.getAccount(String(row.account_id)), text = `Trading alert: ${row.kind}. ${row.details}. Check gate_status for current exposure and delivery status.`;
+                const { row, delivery } = claim, member = this.store.getAccount(String(row['account_id'])), text = `Trading alert: ${row['kind']}. ${row['details']}. Check gate_status for current exposure and delivery status.`;
                 if (member?.email && this.notifier.email && delivery.email !== 'sent')
                     try {
                         await this.bounded(signal => this.notifier.email(member.email, 'Trading protection alert', textToHtml(text), text, signal));
@@ -109,7 +109,7 @@ export class LifecycleWatch {
                     }
                 delivery.dashboard = 'persisted';
                 delivery.status = String(delivery.email ?? '').startsWith('failed:') || String(delivery.sms ?? '').startsWith('failed:') ? 'retry_pending' : 'recorded';
-                this.store.db.prepare('UPDATE gate_incidents SET delivery=? WHERE id=?').run(canonicalJson(delivery), String(row.id));
+                this.store.db.prepare('UPDATE gate_incidents SET delivery=? WHERE id=?').run(canonicalJson(delivery), String(row['id']));
             }
         }
         finally {
@@ -118,7 +118,7 @@ export class LifecycleWatch {
     }
     async connection(account) {
         const now = this.now(), session = sessionAt(now), prior = this.store.db.prepare('SELECT * FROM gate_connections WHERE account_id=?').get(account);
-        if (prior && now - Number(prior.checked_at) < 60000 && prior.session === session && prior.connected === 1)
+        if (prior && now - Number(prior['checked_at']) < 60000 && prior['session'] === session && prior['connected'] === 1)
             return;
         const broker = this.brokerFor(account);
         if (!broker)
@@ -174,11 +174,11 @@ export class LifecycleWatch {
             const failed = orders.filter(o => o.status === 'failed').length;
             const unresolved = orders.filter(o => ['submitting', 'open'].includes(o.status));
             const prior = this.store.db.prepare('SELECT * FROM gate_exit_checks WHERE rule_id=?').get(rule.id);
-            if (!state.selling && !unresolved.length && (!orders.length || (prior?.confirmed_at != null && Number(prior.order_seq) === state.orderSeq)))
+            if (!state.selling && !unresolved.length && (!orders.length || (prior?.['confirmed_at'] != null && Number(prior['order_seq']) === state.orderSeq)))
                 continue;
-            const since = state.sellingSince ?? Number(prior?.started_at ?? orders[0]?.createdAt ?? this.now()), requested = (state.selling === 'user' || (!state.selling && orders.at(-1)?.trigger === 'user')) ? allocation.requestedRemaining : allocation.remaining;
+            const since = state.sellingSince ?? Number(prior?.['started_at'] ?? orders[0]?.createdAt ?? this.now()), requested = (state.selling === 'user' || (!state.selling && orders.at(-1)?.trigger === 'user')) ? allocation.requestedRemaining : allocation.remaining;
             const remaining = requested ?? allocation.remaining;
-            if (!prior || Number(prior.order_seq) !== state.orderSeq)
+            if (!prior || Number(prior['order_seq']) !== state.orderSeq)
                 this.store.db.prepare('INSERT OR REPLACE INTO gate_exit_checks(rule_id,order_seq,started_at) VALUES(?,?,?)').run(rule.id, state.orderSeq, since);
             if (remaining <= 0 && unresolved.length === 0) {
                 try {
@@ -190,7 +190,7 @@ export class LifecycleWatch {
                     }
                     const actual = positions.find(p => p.symbol === rule.symbol), net = actual?.qty ?? 0;
                     const lots = this.store.db.prepare('SELECT filled_qty,rule_id FROM gate_entries WHERE account_id=? AND symbol=?').all(account, rule.symbol);
-                    const expected = lots.reduce((sum, r) => sum + Math.max(0, Number(r.filled_qty) - this.store.getState(String(r.rule_id)).soldQty), 0);
+                    const expected = lots.reduce((sum, r) => sum + Math.max(0, Number(r['filled_qty']) - this.store.getState(String(r['rule_id'])).soldQty), 0);
                     if (!Number.isFinite(net) || actual?.side === 'short' || Math.abs(net - expected) > 1e-9)
                         throw new Error('Broker inventory has not confirmed the expected reduction');
                     this.store.db.prepare('UPDATE gate_exit_checks SET confirmed_at=?,broker_remaining=? WHERE rule_id=?').run(this.now(), net, rule.id);

@@ -97,6 +97,6 @@ export const PRESETS: Record<PresetName, { softPct: number; floorPct: number }> 
 export function paramsFromEnv(env: NodeJS.ProcessEnv = process.env): EngineParams {
   return {
     ...DEFAULT_PARAMS,
-    weekendTradingEnabled: env.NIGHT_STOP_WEEKEND_TRADING === '1',
+    weekendTradingEnabled: env['NIGHT_STOP_WEEKEND_TRADING'] === '1',
   };
 }

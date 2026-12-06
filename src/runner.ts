@@ -16,18 +16,16 @@ export interface RunnerDeps {
   store: Store;
   brokerFor: (accountId: string) => Broker | undefined;
   params: EngineParams;
-  now?: () => number;
-  notifier?: Notifier;
-  
-  newsHold?: (symbol: string, since: number) => Promise<boolean>;
-  
-  holder?: string;
-  leaseTtlMs?: number;
-  accountConcurrency?:number;
-  log?: (msg: string) => void;
-  beforeAccount?: (accountId: string) => Promise<void>;
-  afterAccount?: (accountId:string)=>Promise<void>;
-  entryAllocationForRule?: (accountId:string,ruleId:string)=>{remaining:number;pending:boolean;requestedRemaining?:number;requestedAt?:number}|undefined;
+  now?: (() => number) | undefined;
+  notifier?: Notifier | undefined;
+  newsHold?: ((symbol: string, since: number) => Promise<boolean>) | undefined;
+  holder?: string | undefined;
+  leaseTtlMs?: number | undefined;
+  accountConcurrency?: number | undefined;
+  log?: ((msg: string) => void) | undefined;
+  beforeAccount?: ((accountId: string) => Promise<void>) | undefined;
+  afterAccount?: ((accountId: string) => Promise<void>) | undefined;
+  entryAllocationForRule?: (accountId: string, ruleId: string) => { remaining: number; pending: boolean; requestedRemaining?: number | undefined; requestedAt?: number | undefined } | undefined;
   finishReduction?:(ruleId:string)=>void;
   onStart?:()=>void;
   onStop?:()=>void;
@@ -658,17 +656,17 @@ export class Runner {
     if (n?.email && account.email) {
       try {
         await n.email(account.email, `Night Stop: your morning report (${local.date})`, textToHtml(body), body);
-        delivery.email = 'sent';
+        delivery['email'] = 'sent';
       } catch (e) {
-        delivery.email = `failed: ${(e as Error).message}`;
+        delivery['email'] = `failed: ${(e as Error).message}`;
       }
     }
     if (n?.sms && account.phone) {
       try {
         await n.sms(account.phone, body);
-        delivery.sms = 'sent';
+        delivery['sms'] = 'sent';
       } catch (e) {
-        delivery.sms = `failed: ${(e as Error).message}`;
+        delivery['sms'] = `failed: ${(e as Error).message}`;
       }
     }
     this.store.setReportDelivery(accountId, local.date, delivery);
