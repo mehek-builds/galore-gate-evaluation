@@ -7,7 +7,7 @@ export function limitDecision(facts) {
     if (qty > facts.cap) {
         if (!facts.resizeDown)
             return { outcome: 'BLOCK', reason: 'SIZE_OR_RISK_LIMIT', qty: 0 };
-        if (facts.cap < 1 || facts.cap / qty * 100 < facts.minRetainedPct)
+        if (facts.cap < 1 || Number((BigInt(facts.cap) * 100n) / BigInt(qty)) < facts.minRetainedPct)
             return { outcome: 'HOLD', reason: 'RESIZE_REQUIRES_REVIEW', qty: 0 };
         qty = facts.cap;
     }

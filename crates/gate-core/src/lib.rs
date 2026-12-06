@@ -117,19 +117,20 @@ pub struct EvalOutput {
     trigger: Option<String>,
     soft_breach_since: Option<i64>,
     selling: Option<String>,
+    last_observed_at: Option<i64>,
 }
 
 pub fn evaluate(input: &EvalInput) -> EvalOutput {
     let mut soft = input.soft_breach_since;
     let selling = input.selling.clone();
     if !input.active || !input.has_mandate {
-        return out("inactive", None, soft, selling);
+        return out("inactive", None, soft, selling, None);
     }
     if input.now >= input.expires_at {
-        return out("expire", None, soft, selling);
+        return out("expire", None, soft, selling, None);
     }
     if !input.sessions.iter().any(|session| session == &input.session) {
-        return out("off_session", None, None, None);
+        return out("off_session", None, None, None, None);
     }
     let tradable = input.session == "regular" || match input.session.as_str() {
         "weekend" => input.weekend_tradable,
@@ -137,17 +138,18 @@ pub fn evaluate(input: &EvalInput) -> EvalOutput {
         _ => false,
     };
     if input.session != "regular" && !tradable {
-        return out("off_session", None, None, None);
+        return out("off_session", None, None, None, None);
     }
     if selling.is_some() {
-        return out("continue_selling", selling.clone(), soft, selling);
+        return out("continue_selling", selling.clone(), soft, selling, None);
     }
     let Some(reference) = reference_price(input) else {
-        return out("no_data", None, None, selling);
+        return out("no_data", None, None, selling, None);
     };
     if !input.quote_symbol_matches {
-        return out("no_data", None, None, selling);
+        return out("no_data", None, None, selling, None);
     }
+    let observed = Some(input.now);
     if input.last_observed_defined {
         let broken = match input.last_observed_at {
             None => true,
@@ -156,7 +158,7 @@ pub fn evaluate(input: &EvalInput) -> EvalOutput {
         if broken { soft = None; }
     }
     if reference <= input.hard_floor {
-        return out("sell", Some("hard".to_owned()), soft, Some("hard".to_owned()));
+        return out("sell", Some("hard".to_owned()), soft, Some("hard".to_owned()), observed);
     }
     if reference < input.soft_line {
         if soft.is_none() { soft = Some(input.now); }
@@ -167,25 +169,27 @@ pub fn evaluate(input: &EvalInput) -> EvalOutput {
             input.index_confirms || held >= input.stock_hold_ms
         };
         if held >= input.hold_window_ms && confirmed {
-            return out("sell", Some("soft".to_owned()), soft, Some("soft".to_owned()));
+            return out("sell", Some("soft".to_owned()), soft, Some("soft".to_owned()), observed);
         }
-        return out("watch", None, soft, None);
+        return out("watch", None, soft, None, observed);
     }
-    out("watch", None, None, None)
+    out("watch", None, None, None, observed)
 }
 
+#[allow(clippy::cast_precision_loss)]
 fn reference_price(input: &EvalInput) -> Option<f64> {
     if !input.quote_present { return None; }
     if !input.quote_t.is_finite() || !input.bid.is_finite() || !input.ask.is_finite() || input.ask < 0.0 { return None; }
-    let age = input.now - input.quote_t.round() as i64;
-    if age > input.freshness_ms || age < -input.freshness_ms { return None; }
+    let age = input.now as f64 - input.quote_t;
+    let freshness = input.freshness_ms as f64;
+    if age > freshness || age < -freshness { return None; }
     if input.bid <= 0.0 { return None; }
     if input.ask > 0.0 && input.ask < input.bid { return None; }
     Some(if input.ask > 0.0 { input.bid / 2.0 + input.ask / 2.0 } else { input.bid })
 }
 
-fn out(kind: &str, trigger: Option<String>, soft: Option<i64>, selling: Option<String>) -> EvalOutput {
-    EvalOutput { kind: kind.to_owned(), trigger, soft_breach_since: soft, selling }
+fn out(kind: &str, trigger: Option<String>, soft: Option<i64>, selling: Option<String>, observed: Option<i64>) -> EvalOutput {
+    EvalOutput { kind: kind.to_owned(), trigger, soft_breach_since: soft, selling, last_observed_at: observed }
 }
 
 pub fn whole_share_qty(notional_cents: i64, limit_cents: i64) -> i64 {
@@ -211,6 +215,35 @@ mod tests {
     #[test]
     fn cap_truncates_toward_fewer_shares() {
         assert_eq!(quantity_cap(10, 1_000, 12, 100, 3), 4);
+    }
+
+    #[test]
+    fn retained_percent_uses_truncating_division() {
+        let decision = limit_decision(&LimitFacts {
+            qty: 100, cap: 58, resize_down: true, min_retained_pct: 58,
+            loss_cents: 0, reported_loss_cents: 0, loss_cap_cents: 1_000,
+            buying_cents: 1_000_000, order_cost_cents: 100, exposure_cents: 0,
+            added_exposure_cents: 100, exposure_cap_cents: 1_000_000,
+        });
+        assert_eq!(decision.outcome, "ALLOW");
+        assert_eq!(decision.qty, 58);
+    }
+
+    #[test]
+    fn fractional_quote_age_matches_subtraction_without_rounding() {
+        let input = super::EvalInput {
+            active: true, has_mandate: true, now: 10_000, expires_at: 20_000,
+            session: "regular".to_owned(), sessions: vec!["regular".to_owned()],
+            weekend_tradable: false, hard_floor: 90.0, soft_line: 95.0,
+            bid: 100.0, ask: 100.02, quote_t: 4999.6, quote_present: true,
+            quote_symbol_matches: true, freshness_ms: 5_000, hold_window_ms: 300_000,
+            stock_hold_ms: 300_000, news_hold: false, news_extra_ms: 0,
+            index_confirms: false, soft_breach_since: None, selling: None,
+            last_observed_defined: false, last_observed_at: None,
+        };
+        let decision = super::evaluate(&input);
+        assert_eq!(decision.kind, "no_data");
+        assert_eq!(decision.last_observed_at, None);
     }
 
     #[test]
