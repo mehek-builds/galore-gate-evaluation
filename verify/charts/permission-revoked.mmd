@@ -1,0 +1,9 @@
+stateDiagram-v2
+  [*] --> Signed
+  Signed --> TradeInFlight: the agent sends a trade
+  TradeInFlight --> Filled: the brokerage fills that order
+  Signed --> Revoked: the member revokes the permission
+  TradeInFlight --> Revoked: the member revokes while the trade is in flight
+  Revoked --> LaterTradeBlocked: the agent sends another trade
+  Filled --> [*]
+  LaterTradeBlocked --> [*]
