@@ -1,8 +1,10 @@
 export const title = "A trade from the agent to the brokerage";
 export const state = (v) => {
   if (v.forwardedStale) return "Sent after the permission changed";
-  if (v.auditLost) return "Agent told, no evidence for the order";
-  if (v.refusalUnrecorded) return "Refusal with no evidence";
+  if (v.auditLost && !v.auditGapTold) return "Agent told a plain outcome, result record lost";
+  if (v.auditLost) return "Result record lost, agent told EVIDENCE_NOT_RECORDED";
+  if (v.refusalUnrecorded && !v.refusalGapTold) return "Refusal with no evidence, agent not told";
+  if (v.refusalUnrecorded) return "Refusal not recorded, agent told EVIDENCE_NOT_RECORDED";
   if (v.toolAccepted && !v.versionOk) return "Tool call accepted, version not checked";
   if (v.phase === "done") return "Agent told";
   if (v.phase === "awaiting") return "Order at the brokerage";

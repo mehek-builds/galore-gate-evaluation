@@ -267,6 +267,7 @@ export class Store {
    * runs at once, a call for another account takes that account's own lock, and an unrelated caller waits.
    * When the lock is free, fn starts before this returns. A waiter that is not granted the lock within
    * waitMs rejects with ACCOUNT_LOCK_TIMEOUT and fn never runs; the queue behind it is unaffected.
+   * A hold ends when fn settles: work fn started that runs later (a timer, a promise chain) waits like any other caller.
    */
   withAccount<T>(accountId: string, fn: () => T | Promise<T>, waitMs = this.lockWaitMs): Promise<T> {
     const held = this.heldAccounts.getStore();
