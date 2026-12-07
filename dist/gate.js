@@ -225,7 +225,9 @@ export class OrderGate {
         catch (e) {
             if (!(e instanceof Error) || e.message !== ACCOUNT_LOCK_TIMEOUT)
                 throw e;
-            return { ...fn(), sendInFlight: true };
+            const applied = { ...fn(), sendInFlight: true };
+            this.persistAudit(accountId, 'gate_restricted_while_send_in_flight', { waitedMs: this.store.lockWaitMs, result: applied });
+            return applied;
         }
     }
     haltNow(accountId) {
@@ -368,7 +370,7 @@ export class OrderGate {
                 qty: result.qty ?? null, clientOrderId: result.clientOrderId ?? null, payloadHash: sha256(text ?? ''), payloadBytes: text === null ? null : Buffer.byteLength(text),
                 latencyMs: Math.round((performance.now() - started) * 10) / 10, suppressedBefore });
         };
-        if (!result.clientOrderId && result.outcome !== 'PASS' && result.outcome !== 'REPAIR' && counter.written >= MAX_REFUSAL_AUDITS_PER_MINUTE) {
+        if (!attempt.sent && !result.clientOrderId && result.outcome !== 'PASS' && result.outcome !== 'REPAIR' && counter.written >= MAX_REFUSAL_AUDITS_PER_MINUTE) {
             counter.suppressed++;
             if (!this.noteRefusal(accountId, minute))
                 return { ...result, outcome: 'HOLD', reason: 'EVIDENCE_NOT_RECORDED' };

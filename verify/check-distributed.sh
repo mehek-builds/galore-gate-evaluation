@@ -20,6 +20,23 @@ tlc verify/tla/Distributed.evidence.cfg || exit 1
 tlc verify/tla/Distributed.refusal.cfg || exit 1
 tlc verify/tla/Distributed.version.cfg || exit 1
 
+must_fail() {
+  local cfg="$1" inv="$2" out
+  out="$(mktemp)"
+  if tlc "$cfg" >"$out" 2>&1; then
+    echo "model weakened: $cfg held, so $inv cannot catch the gap it guards" >&2
+    cat "$out" >&2; rm -f "$out"; exit 1
+  fi
+  grep -q "Invariant $inv is violated" "$out" || { echo "$cfg failed for another reason" >&2; cat "$out" >&2; rm -f "$out"; exit 1; }
+  echo "== $cfg violated $inv, as the mutant should =="
+  rm -f "$out"
+}
+
+echo "== mutants: each invariant catches the gap it guards =="
+must_fail verify/tla/Distributed.mutant-revoke_unlocked.cfg NoForwardUnderStaleAuthority
+must_fail verify/tla/Distributed.mutant-audit_gap_untold.cfg ForwardedOrderHasEvidence
+must_fail verify/tla/Distributed.mutant-refusal_gap_untold.cfg EveryRefusalIsRecorded
+
 contract() {
   "$JAVA" -XX:+UseParallelGC -cp "$JAR" tlc2.TLC -workers 1 -config "$1" verify/tla/ContractVersion.tla
 }

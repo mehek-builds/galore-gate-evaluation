@@ -209,7 +209,7 @@ export class Store {
      */
     withAccount(accountId, fn, waitMs = this.lockWaitMs) {
         const held = this.heldAccounts.getStore();
-        if (held?.has(accountId))
+        if (held?.get(accountId)?.active)
             return settle(fn);
         const prev = this.accountTails.get(accountId);
         let release = () => { };
@@ -218,8 +218,9 @@ export class Store {
         this.accountTails.set(accountId, tail);
         void tail.then(() => { if (this.accountTails.get(accountId) === tail)
             this.accountTails.delete(accountId); });
-        const frame = new Set(held ?? []).add(accountId);
-        const run = () => settle(() => this.heldAccounts.run(frame, fn)).finally(release);
+        const hold = { active: true };
+        const frame = new Map(held ?? []).set(accountId, hold);
+        const run = () => settle(() => this.heldAccounts.run(frame, fn)).finally(() => { hold.active = false; release(); });
         if (!prev)
             return run();
         return new Promise((resolve, reject) => {

@@ -28,8 +28,8 @@ Each promise is one sentence. The script requires every one of them to hold. Do 
 - A second agent on the same account does not add an order while the first trade is in flight.
 - A trade that starts after revocation or a broker change is acknowledged is not forwarded.
 - No order is forwarded unless the permission and the broker binding in force at that moment still approve it.
-- Every forwarded order the agent is told about has a matching evidence record.
-- Every refusal is written to the evidence record.
+- Every forwarded order the agent is told about has its before-send record, and a lost result record is reported to the agent.
+- Every refusal is written to the evidence record, or the agent is told it was not.
 - A tool call is accepted only after the contract version was checked.
 
 Coverage, last confirmed at the commit that added the account lock deadline: `OrderGate.submit` (the audit write and the refusal budget), `OrderGate.decide` (the permission call before `submitLimitBuy`, the existing-event return, the prior-submission check), `OrderGate.preflight` (the busy row), `OrderGate.revokeMandate`, `OrderGate.halt`, `Store.withAccount`, `Store.setBroker`, `serveMcp`, `submit_checked_order`, `AlpacaBroker.submitLimitBuy` (`POST /v2/orders`). The MCP client's GET-stream reconnect is `@modelcontextprotocol/sdk` 1.32.2 `StreamableHTTPClientTransport`. That client does not reissue the tool POST.
@@ -48,11 +48,8 @@ If a forwarded order is supposed to complete after revoke has returned, change `
 
 A second event id after the first order has filled. With `duplicateWindowSeconds` set to 0 that is a new trade. Live orders, which this build rejects. More than two agents. The brokerage rejecting a duplicate `client_order_id` on its own.
 
-## What the model does not cover
+## The lock deadline and the mutants
 
-`Store.withAccount` has a wait deadline (`Store.lockWaitMs`, 15 s by default). The model has no clock, so it treats the lock as held for the whole send. `test/close-e2e-fixes.test.ts` covers the deadline instead:
+`Store.withAccount` has a wait deadline (`Store.lockWaitMs`, 15 s by default). `RevokePastDeadline` models a revoke that applies past it while the send awaits; it returns `sendInFlight` and writes `gate_restricted_while_send_in_flight`. `FinishAuditLost` and `RefuseRollupLost` model a lost result record and a lost refusal rollup; both tell the agent `EVIDENCE_NOT_RECORDED`.
 
-- A submit that is not granted the lock in time sends nothing, marks its reservation rejected with `ACCOUNT_LOCK_TIMEOUT`, and does not block the next trade.
-- Revoke and halt only take authority away. Past the deadline they apply anyway and return `sendInFlight: true`: a send that passed its final permission check before them may still complete. Trades that start after they return are still refused.
-- A call for the same account from inside the hold, including after an await, runs at once. A call for another account takes that account's lock.
-- Every outcome whose brokerage call started reports `EVIDENCE_NOT_RECORDED` when its evidence row was not written, whatever its status.
+The script also runs three mutants and requires TLC to find each one: `Distributed.mutant-revoke_unlocked.cfg` (revoke ignores the lock, caught by `NoForwardUnderStaleAuthority`), `Distributed.mutant-audit_gap_untold.cfg` (a lost result is reported as a plain outcome, caught by `ForwardedOrderHasEvidence`), and `Distributed.mutant-refusal_gap_untold.cfg` (a lost refusal is not reported, caught by `EveryRefusalIsRecorded`). If a mutant ever holds, that invariant can no longer fail and the script stops. `test/close-e2e-fixes.test.ts` replays the deadline, hold, and evidence-gap cases on `OrderGate`.
