@@ -59,9 +59,9 @@ export class CopyReconciler{
     if(old?.fingerprint!==fingerprint||old.day!==day)state[follower.accountId]={day,count:count+1,fingerprint};
     const mismatches=state[follower.accountId].count;
     await this.incidents.alert(follower.accountId,lot?String(lot['rule_id']):null,'copy_divergence',{groupId:group['id'],expectedRemaining:expected,actualRemaining:actual,mismatches,action:actual>expected?'request signed owned reduction':'report missed entry; never chase'});
-    if(mismatches>=2)this.gate.halt(follower.accountId);
+    if(mismatches>=2)await this.gate.halt(follower.accountId);
     if(lot&&actual>expected){
-     if(lot['symbol']!==lead['symbol']){this.gate.halt(follower.accountId);continue;}
+     if(lot['symbol']!==lead['symbol']){await this.gate.halt(follower.accountId);continue;}
      try{this.gate.requestOwnedExit(follower.accountId,String(lot['agent']),String(lot['client_id']),actual-expected,`copy:${group['id']}`);}
      catch(e){await this.incidents.alert(follower.accountId,String(lot['rule_id']),'copy_reduction_held',{groupId:group['id'],error:(e as Error).message});}
     }

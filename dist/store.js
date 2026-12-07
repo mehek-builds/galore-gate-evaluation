@@ -1,5 +1,16 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { DatabaseSync } from 'node:sqlite';
 import { canonicalJson, newApiKey, newId, sha256 } from './crypto.js';
+export const ACCOUNT_LOCK_TIMEOUT = 'ACCOUNT_LOCK_TIMEOUT';
+export const DEFAULT_ACCOUNT_LOCK_WAIT_MS = 15_000;
+function settle(fn) {
+    try {
+        return Promise.resolve(fn());
+    }
+    catch (error) {
+        return Promise.reject(error);
+    }
+}
 const SCHEMA = `
 PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;
@@ -185,6 +196,46 @@ export class Store {
             throw e;
         }
     }
+    accountTails = new Map();
+    heldAccounts = new AsyncLocalStorage();
+    /** How long a caller waits for another caller's hold on the same account before failing with ACCOUNT_LOCK_TIMEOUT. */
+    lockWaitMs = DEFAULT_ACCOUNT_LOCK_WAIT_MS;
+    /**
+     * Runs fn while holding this account's lock. Callers on one account run one at a time, in arrival order.
+     * The frame is per account and follows the async context: a call made from inside fn for the same account
+     * runs at once, a call for another account takes that account's own lock, and an unrelated caller waits.
+     * When the lock is free, fn starts before this returns. A waiter that is not granted the lock within
+     * waitMs rejects with ACCOUNT_LOCK_TIMEOUT and fn never runs; the queue behind it is unaffected.
+     * A hold ends when fn settles: work fn started that runs later (a timer, a promise chain) waits like any other caller.
+     */
+    withAccount(accountId, fn, waitMs = this.lockWaitMs) {
+        const held = this.heldAccounts.getStore();
+        if (held?.get(accountId)?.active)
+            return settle(fn);
+        const prev = this.accountTails.get(accountId);
+        let release = () => { };
+        const mine = new Promise((resolve) => { release = resolve; });
+        const tail = prev ? prev.then(() => mine) : mine;
+        this.accountTails.set(accountId, tail);
+        void tail.then(() => { if (this.accountTails.get(accountId) === tail)
+            this.accountTails.delete(accountId); });
+        const hold = { active: true };
+        const frame = new Map(held ?? []).set(accountId, hold);
+        const run = () => settle(() => this.heldAccounts.run(frame, fn)).finally(() => { hold.active = false; release(); });
+        if (!prev)
+            return run();
+        return new Promise((resolve, reject) => {
+            let expired = false;
+            const timer = setTimeout(() => { expired = true; release(); reject(new Error(ACCOUNT_LOCK_TIMEOUT)); }, waitMs);
+            timer.unref?.();
+            void prev.then(() => {
+                if (expired)
+                    return;
+                clearTimeout(timer);
+                return run().then(resolve, reject);
+            });
+        });
+    }
     createAccount(a) {
         const id = newId('acct');
         const now = a.now ?? Date.now();
@@ -214,7 +265,7 @@ export class Store {
         return this.db.prepare('SELECT id FROM accounts').all().map((r) => String(r['id']));
     }
     setBroker(accountId, mode, sealedAuth, now = Date.now()) {
-        return this.tx(() => {
+        return this.withAccount(accountId, () => this.tx(() => {
             const prev = this.getAccount(accountId);
             if (!prev)
                 throw new Error('no such account');
@@ -229,7 +280,7 @@ export class Store {
             }
             this.appendAudit({ accountId, ruleId: null, kind: 'broker_set', data: { broker: brokerLabel(mode), endedRules: ended }, ts: now });
             return ended;
-        });
+        }));
     }
     setAgentSelfConfirm(accountId, on, by, now = Date.now()) {
         if (!this.getAccount(accountId))

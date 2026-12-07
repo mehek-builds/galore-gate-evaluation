@@ -78,10 +78,10 @@ describe('checked entries and Night Stop exits are one runtime',()=>{
 });
 
 describe('reported failures never become entry broker calls',()=>{
- it('local connections with the same six-character key prefix have different broker bindings',()=>{
+ it('local connections with the same six-character key prefix have different broker bindings',async()=>{
   const app=createApp({env:{},notifier:{}}),first={ALPACA_KEY_ID:'PREFIX-first-account',ALPACA_SECRET_KEY:'fixture'},second={ALPACA_KEY_ID:'PREFIX-second-account',ALPACA_SECRET_KEY:'fixture'};
-  const account=localAccount(app,first),before=app.store.getAccount(account)!.brokerAuth;
-  expect(localAccount(app,second)).toBe(account);expect(app.store.getAccount(account)!.brokerAuth).not.toBe(before);app.store.close();
+  const account=await localAccount(app,first),before=app.store.getAccount(account)!.brokerAuth;
+  expect(await localAccount(app,second)).toBe(account);expect(app.store.getAccount(account)!.brokerAuth).not.toBe(before);app.store.close();
  });
  it.each([
   ['off-list symbol',{symbol:'MRK'}],['wrong environment',{paper:false}],['money move',{transfer:'all'}],

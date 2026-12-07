@@ -38,7 +38,7 @@ async function main() {
         }
         case 'monitor': {
             const app = createApp({ dbPath: defaultDb(), log: err });
-            localAccount(app);
+            await localAccount(app);
             app.runner.start();
             err('night-stop monitor running');
             break;
@@ -46,7 +46,7 @@ async function main() {
         case 'stdio': {
             // Local mode for Claude Code / Codex / Cursor on your own machine. Broker from ALPACA_* env vars.
             const app = createApp({ dbPath: defaultDb(), log: err });
-            const accountId = localAccount(app);
+            const accountId = await localAccount(app);
             const server = createMcpServer({ store: app.store, runner: app.runner, gate: app.gate, reviews: app.reviews, automations: app.automations, copies: app.copies, accountId, actor: 'local-agent', actorKind: 'agent', brokerFor: app.brokerFor, params: app.params, now: app.now });
             await server.connect(new StdioServerTransport());
             if (process.env['NIGHT_STOP_MONITOR'] === '1')
@@ -90,14 +90,14 @@ async function main() {
             if (!process.env['ALPACA_KEY_ID'] || !process.env['ALPACA_SECRET_KEY'])
                 return err('set ALPACA_KEY_ID and ALPACA_SECRET_KEY');
             const mode = args.includes('--live') ? 'live' : 'paper';
-            app.store.setBroker(acct, mode, app.box.seal(JSON.stringify({ type: 'keys', keyId: process.env['ALPACA_KEY_ID'], secretKey: process.env['ALPACA_SECRET_KEY'] })));
+            await app.store.setBroker(acct, mode, app.box.seal(JSON.stringify({ type: 'keys', keyId: process.env['ALPACA_KEY_ID'], secretKey: process.env['ALPACA_SECRET_KEY'] })));
             process.stdout.write(`Alpaca ${mode} keys attached to ${acct}\n`);
             break;
         }
         case 'confirm': {
             // Local mode: the person at this machine confirms a protection their agent prepared.
             const app = createApp({ dbPath: defaultDb() });
-            const accountId = localAccount(app);
+            const accountId = await localAccount(app);
             const id = flag('rule');
             const rule = id ? app.store.getRule(id) : undefined;
             if (!rule || rule.accountId !== accountId)
@@ -109,7 +109,7 @@ async function main() {
         }
         case 'gate:confirm': {
             const app = createApp({ dbPath: defaultDb() });
-            const accountId = flag('account') ?? localAccount(app), mandate = flag('mandate'), hash = flag('card-hash');
+            const accountId = flag('account') ?? await localAccount(app), mandate = flag('mandate'), hash = flag('card-hash');
             if (!mandate)
                 throw new Error('usage: covered-order-gate gate:confirm --mandate <id> [--card-hash <expected-hash>] [--account <id>]');
             const stored = app.gate.mandateView(accountId, mandate, 'local-member', 'agent');
@@ -137,7 +137,7 @@ async function main() {
             break;
         }
         case 'gate:show': {
-            const app = createApp({ dbPath: defaultDb() }), account = flag('account') ?? localAccount(app), mandate = flag('mandate');
+            const app = createApp({ dbPath: defaultDb() }), account = flag('account') ?? await localAccount(app), mandate = flag('mandate');
             if (!mandate)
                 throw new Error('usage: gate:show --mandate <id> [--account <id>]');
             process.stdout.write(JSON.stringify(app.gate.mandateView(account, mandate, 'local-reader', 'agent'), null, 2) + '\n');
@@ -145,17 +145,17 @@ async function main() {
         }
         case 'gate:review-confirm': {
             const app = createApp({ dbPath: defaultDb() });
-            const account = flag('account') ?? localAccount(app), id = flag('review'), hash = flag('card-hash');
+            const account = flag('account') ?? await localAccount(app), id = flag('review'), hash = flag('card-hash');
             if (!id || !hash)
                 throw new Error('usage: gate:review-confirm --review <id> --card-hash <reviewed-hash> [--account <id>]');
             process.stdout.write(JSON.stringify(app.reviews.confirm(account, 'local-member', id, hash, 'member')) + '\n');
             break;
         }
         case 'gate:revoke': {
-            const app = createApp({ dbPath: defaultDb() }), accountId = flag('account') ?? localAccount(app), mandate = flag('mandate');
+            const app = createApp({ dbPath: defaultDb() }), accountId = flag('account') ?? await localAccount(app), mandate = flag('mandate');
             if (!mandate)
                 throw new Error('usage: gate:revoke --mandate <id> [--account <id>]');
-            process.stdout.write(JSON.stringify(app.gate.revokeMandate(accountId, mandate, 'local-member', 'member')) + '\n');
+            process.stdout.write(JSON.stringify(await app.gate.revokeMandate(accountId, mandate, 'local-member', 'member')) + '\n');
             break;
         }
         case 'audit:verify': {
@@ -168,13 +168,13 @@ async function main() {
         }
         case 'gate:halt': {
             const app = createApp({ dbPath: defaultDb() });
-            const accountId = flag('account') ?? localAccount(app);
-            process.stdout.write(JSON.stringify(app.gate.halt(accountId)) + '\n');
+            const accountId = flag('account') ?? await localAccount(app);
+            process.stdout.write(JSON.stringify(await app.gate.halt(accountId)) + '\n');
             break;
         }
         case 'gate:automation-confirm': {
             const app = createApp({ dbPath: defaultDb() });
-            const account = flag('account') ?? localAccount(app), id = flag('automation'), hash = flag('card-hash');
+            const account = flag('account') ?? await localAccount(app), id = flag('automation'), hash = flag('card-hash');
             if (!id || !hash)
                 throw new Error('usage: gate:automation-confirm --automation <id> --card-hash <reviewed-hash> [--account <id>]');
             process.stdout.write(JSON.stringify(app.automations.sign(account, id, hash, 'local-member', 'member')) + '\n');
@@ -182,14 +182,14 @@ async function main() {
         }
         case 'gate:copy-confirm': {
             const app = createApp({ dbPath: defaultDb() });
-            const account = flag('account') ?? localAccount(app), id = flag('group'), hash = flag('card-hash');
+            const account = flag('account') ?? await localAccount(app), id = flag('group'), hash = flag('card-hash');
             if (!id || !hash)
                 throw new Error('usage: gate:copy-confirm --group <id> --card-hash <reviewed-hash> --account <participant-account>');
             process.stdout.write(JSON.stringify(app.copies.sign(account, id, hash, 'local-member', 'member')) + '\n');
             break;
         }
         case 'gate:discard-draft': {
-            const app = createApp({ dbPath: defaultDb() }), account = flag('account') ?? localAccount(app), kind = draftKindSchema.parse(flag('kind')), id = flag('draft');
+            const app = createApp({ dbPath: defaultDb() }), account = flag('account') ?? await localAccount(app), kind = draftKindSchema.parse(flag('kind')), id = flag('draft');
             if (!id)
                 throw new Error('usage: gate:discard-draft --kind mandate|review|automation|copy --draft <id> [--account <id>]');
             process.stdout.write(JSON.stringify(discardDraft(app.store, account, kind, id, 'local-member', 'member', app.now())) + '\n');
@@ -197,7 +197,7 @@ async function main() {
         }
         case 'ai-confirm': {
             const app = createApp({ dbPath: defaultDb() });
-            const accountId = localAccount(app);
+            const accountId = await localAccount(app);
             const on = args[1] === 'on';
             if (args[1] !== 'on' && args[1] !== 'off')
                 return err('usage: night-stop ai-confirm on|off');

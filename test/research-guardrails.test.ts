@@ -81,10 +81,14 @@ describe('every decision is recorded for auditors and insurers',()=>{
 });
 
 describe('bookkeeping failures never hide a sent order',()=>{
- it('if audit writes fail after the broker send, the caller still sees the filled order',async()=>{
+ it('if the post-send audit fails, the filled order stays visible and the result is not a pass',async()=>{
   const t=setup();const real=t.app.store.appendAudit.bind(t.app.store);
   t.app.store.appendAudit=(e)=>{if(e.kind==='gate_entry_result'||e.kind==='gate_order_decision')throw new Error('SQLITE_FULL');return real(e);};
-  const r=await t.submit();expect(r).toMatchObject({outcome:'PASS',status:'filled'});expect(r.clientOrderId).toBeTruthy();
+  const r=await t.submit();
+  expect(r).toMatchObject({outcome:'HOLD',reason:'EVIDENCE_NOT_RECORDED',status:'filled'});
+  expect(r.clientOrderId).toBeTruthy();
+  expect(buys(t.broker)).toHaveLength(1);
+  expect(t.app.store.audit({accountId:t.account.id}).some(e=>e.kind==='gate_order_approved')).toBe(true);
  });
  it('an internal failure after allocation reports the allocated order id and status, without internal error text',async()=>{
   const t=setup();const db=t.app.store.db,prepare=db.prepare.bind(db);let armed=false;
@@ -177,9 +181,9 @@ describe('revoked authority is never honored',()=>{
   t.broker.getPositions=async()=>{t.app.gate.revokeMandate(t.account.id,t.draft.mandateId,'human','member');return real();};
   const r=await t.submit();expect(r.outcome).toBe('BLOCK');expect(buys(t.broker)).toHaveLength(0);
  });
- it('revoking another account’s mandate is refused',()=>{
+ it('revoking another account’s mandate is refused',async()=>{
   const t=setup();const other=t.app.store.createAccount({name:'other',now:t.clock.now()});
-  expect(()=>t.app.gate.revokeMandate(other.id,t.draft.mandateId,'human','member')).toThrow();
+  await expect(t.app.gate.revokeMandate(other.id,t.draft.mandateId,'human','member')).rejects.toThrow();
  });
 });
 

@@ -1,11 +1,11 @@
 ---
 name: verify-contract
-description: "Check Galore Gate contract-version handling. Use when a change touches startEvaluation or the MCP HTTP handler. The per-request property does not hold."
+description: "Check Galore Gate contract-version handling. Use when a change touches startEvaluation or the MCP HTTP handler."
 ---
 
 # Verify contract version
 
-Opening a saved evaluation directory must refuse a different contract version. A tool call must also refuse a missing version. The second sentence is not true of this code. Do not weaken it and do not change the handler just to make the model pass.
+Opening a saved evaluation directory must refuse a different contract version. A tool call is accepted only after the contract version was checked. A missing `x-galore-contract-version` is the transition and is accepted by default. With `GALORE_REQUIRE_CONTRACT_VERSION=1` (or `true`) a missing version is HTTP 400. Any value other than `1`, `true`, `0`, `false` or empty stops the server at startup. An explicit version other than `1` or `0.1.0-eval.1` is rejected. `1` is the contractVersion galore-sdk sends.
 
 ## When a change touches this
 
@@ -17,27 +17,20 @@ If none of those changed, stop.
 
 Property, directory: `startEvaluation` throws when `connection.json` version is not `EVALUATION_VERSION`. This passes.
 
-Property, request: an MCP tool call is accepted only after the contract version is checked. This does not pass.
+Property, request: an MCP tool call is accepted only after the contract version is checked. `serveMcp` reads `x-galore-contract-version` or a body `contractVersion` before the tool runs. Missing is accepted unless `GALORE_REQUIRE_CONTRACT_VERSION` is set, then it is HTTP 400. `1` and `0.1.0-eval.1` are accepted. Anything else is HTTP 400.
 
-Tool: TLC 2.19 (tla2tools.jar release v1.7.4) for the order of opening the directory and posting to `/mcp`. The invariant `EveryAcceptedRequestCheckedTheVersion` is the request property. TLC finds a one-step break. That break is a finding. Vitest calls the real `startEvaluation` and a real `POST /mcp`.
+Tool: TLC 2.19 (tla2tools.jar release v1.7.4). The invariant `EveryAcceptedRequestCheckedTheVersion` is the request property. `McpPostVersioned` and `McpPostMissing` set `versionOk` in the same step as `accepted`; `McpPostMissing` is enabled only when `Require` is FALSE. `McpReject` checks and does not accept. `ContractVersionRequired.cfg` also checks `EveryAcceptedRequestPresentedAVersion` with `Require = TRUE`; it holds. `ContractVersionDefault.cfg` checks that same invariant with `Require = FALSE` and must fail: `verify/check-distributed.sh` stops if it holds, so the default is never reported as enforcing a version.
 
-Command: `npx vitest run test/verify-contract.test.ts`
+Commands: `npx vitest run test/verify-contract.test.ts` and `bash verify/check-distributed.sh`
 
-The second test expects HTTP 200 with no version header. That expectation records the hole. It is not a claim that the hole is acceptable. Read the TLC result with `/statechart` on `verify/tla/ContractVersion.tla` and `verify/tla/ContractVersion.cfg`. The view is `verify/tla/contract.view.js`. A clean TLC run means someone weakened the invariant. Put the invariant back.
+Read the TLC result with `/statechart` on `verify/tla/ContractVersion.tla` and `verify/tla/ContractVersion.cfg`. The view is `verify/tla/contract.view.js`. Do not drop `EveryAcceptedRequestCheckedTheVersion`.
 
-Coverage, last confirmed at commit `bc23df1`: `startEvaluation`'s version compare, and `createHttpServer`'s `/mcp` path, which does not read a contract version. Move this commit forward only after you re-read both. If the handler starts rejecting a missing version, change the vitest expectation and `McpPost` together, and delete this finding.
-
-## Counterexample
-
-1. `startEvaluation` writes `connection.json` with `version` equal to `EVALUATION_VERSION`.
-2. The agent `POST`s `/mcp` `tools/list` with a bearer key and no contract version.
-3. The handler in `createHttpServer` authenticates the key and serves the tool list.
-4. The response status is 200.
+Coverage, last confirmed at the commit that added the per-request check: `startEvaluation`'s version compare, and `presentedContract` in `createHttpServer`.
 
 ## How to read a failure
 
-A real bug in the directory check: a mismatched `connection.json` opens. A modeling error: TLC fails on a path that never calls `/mcp`. The known request finding is the one-step path above. Do not delete `EveryAcceptedRequestCheckedTheVersion` to clear it.
+A real bug: a mismatched `connection.json` opens, or `POST /mcp` with `x-galore-contract-version: 9` returns 200. A modeling error: TLC fails while this vitest command passes.
 
 ## What this does not cover
 
-Schema changes inside a tool, or a client that sends a wrong version header. No header is checked, so a wrong header is also unchecked.
+Schema changes inside a tool. The header `1` is the connector contract from galore-sdk, not a promise that every future SDK release sends that header.

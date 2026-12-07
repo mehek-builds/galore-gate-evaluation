@@ -16,7 +16,7 @@ it('reopening an evaluation directory checks the contract version', async () => 
   rmSync(directory, { recursive: true, force: true });
 });
 
-it('an MCP tool call is accepted with no contract version', async () => {
+it('an MCP tool call with no contract version is accepted during the transition', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'galore-mcp-version-'));
   const started = await startEvaluation({ directory, port: 0 });
   const response = await fetch(`${started.config.baseUrl}/mcp`, {

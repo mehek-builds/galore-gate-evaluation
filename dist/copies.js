@@ -88,10 +88,10 @@ export class CopyReconciler {
                 const mismatches = state[follower.accountId].count;
                 await this.incidents.alert(follower.accountId, lot ? String(lot['rule_id']) : null, 'copy_divergence', { groupId: group['id'], expectedRemaining: expected, actualRemaining: actual, mismatches, action: actual > expected ? 'request signed owned reduction' : 'report missed entry; never chase' });
                 if (mismatches >= 2)
-                    this.gate.halt(follower.accountId);
+                    await this.gate.halt(follower.accountId);
                 if (lot && actual > expected) {
                     if (lot['symbol'] !== lead['symbol']) {
-                        this.gate.halt(follower.accountId);
+                        await this.gate.halt(follower.accountId);
                         continue;
                     }
                     try {
