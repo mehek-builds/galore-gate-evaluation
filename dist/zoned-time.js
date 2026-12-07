@@ -9,7 +9,7 @@ function zoneParts(ms, zone) {
 }
 export function localParts(ms, zone) {
     const parts = zoneParts(ms, zone);
-    return { date: `${parts.year}-${parts.month}-${parts.day}`, minute: Number(parts.hour) * 60 + Number(parts.minute) };
+    return { date: `${parts['year']}-${parts['month']}-${parts['day']}`, minute: Number(parts['hour']) * 60 + Number(parts['minute']) };
 }
 export function localOccurrence(date, minute, zone, fold) {
     const nominal = Date.parse(`${date}T00:00:00Z`) + minute * 60000, offsets = new Set();

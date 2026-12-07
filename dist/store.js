@@ -60,51 +60,51 @@ export function brokerLabel(mode) {
 }
 function toRule(r) {
     return {
-        id: String(r.id),
-        accountId: String(r.account_id),
-        symbol: String(r.symbol),
-        qty: r.qty === null ? null : Number(r.qty),
-        softLine: Number(r.soft_line),
-        hardFloor: Number(r.hard_floor),
-        floorMin: Number(r.floor_min),
-        sessions: JSON.parse(String(r.sessions)),
-        createdAt: Number(r.created_at),
-        expiresAt: Number(r.expires_at),
-        status: String(r.status),
-        mandateId: r.mandate_id ? String(r.mandate_id) : null,
-        preset: r.preset ?? null,
-        sourceText: r.source_text ?? null,
-        cardHash: String(r.card_hash),
-        broker: String(r.broker ?? 'unset'),
+        id: String(r['id']),
+        accountId: String(r['account_id']),
+        symbol: String(r['symbol']),
+        qty: r['qty'] === null ? null : Number(r['qty']),
+        softLine: Number(r['soft_line']),
+        hardFloor: Number(r['hard_floor']),
+        floorMin: Number(r['floor_min']),
+        sessions: JSON.parse(String(r['sessions'])),
+        createdAt: Number(r['created_at']),
+        expiresAt: Number(r['expires_at']),
+        status: String(r['status']),
+        mandateId: r['mandate_id'] ? String(r['mandate_id']) : null,
+        preset: r['preset'] ?? null,
+        sourceText: r['source_text'] ?? null,
+        cardHash: String(r['card_hash']),
+        broker: String(r['broker'] ?? 'unset'),
     };
 }
 function toOrderRow(r) {
     return {
-        clientOrderId: String(r.client_order_id),
-        ruleId: String(r.rule_id),
-        mandateId: String(r.mandate_id),
-        accountId: String(r.account_id),
-        brokerOrderId: r.broker_order_id ?? null,
-        symbol: String(r.symbol),
-        qty: Number(r.qty),
-        limitPrice: Number(r.limit_price),
-        status: String(r.status),
-        filledQty: Number(r.filled_qty),
-        filledAvgPrice: r.filled_avg_price === null ? null : Number(r.filled_avg_price),
-        trigger: String(r.trigger),
-        createdAt: Number(r.created_at),
-        updatedAt: Number(r.updated_at),
+        clientOrderId: String(r['client_order_id']),
+        ruleId: String(r['rule_id']),
+        mandateId: String(r['mandate_id']),
+        accountId: String(r['account_id']),
+        brokerOrderId: r['broker_order_id'] ?? null,
+        symbol: String(r['symbol']),
+        qty: Number(r['qty']),
+        limitPrice: Number(r['limit_price']),
+        status: String(r['status']),
+        filledQty: Number(r['filled_qty']),
+        filledAvgPrice: r['filled_avg_price'] === null ? null : Number(r['filled_avg_price']),
+        trigger: String(r['trigger']),
+        createdAt: Number(r['created_at']),
+        updatedAt: Number(r['updated_at']),
     };
 }
 function rowToState(ruleId, r) {
     return {
         ruleId,
-        lastObservedAt: r?.last_observed_at == null ? null : Number(r.last_observed_at),
-        softBreachSince: r?.soft_breach_since == null ? null : Number(r.soft_breach_since),
-        selling: r?.selling ?? null,
-        sellingSince: r?.selling_since == null ? null : Number(r.selling_since),
-        soldQty: Number(r?.sold_qty ?? 0),
-        orderSeq: Number(r?.order_seq ?? 0),
+        lastObservedAt: r?.['last_observed_at'] == null ? null : Number(r['last_observed_at']),
+        softBreachSince: r?.['soft_breach_since'] == null ? null : Number(r['soft_breach_since']),
+        selling: r?.['selling'] ?? null,
+        sellingSince: r?.['selling_since'] == null ? null : Number(r['selling_since']),
+        soldQty: Number(r?.['sold_qty'] ?? 0),
+        orderSeq: Number(r?.['order_seq'] ?? 0),
     };
 }
 export function ruleCard(rule) {
@@ -139,7 +139,7 @@ export class Store {
         this.migrate();
     }
     migrate() {
-        const cols = (t) => new Set(this.db.prepare(`PRAGMA table_info(${t})`).all().map((r) => String(r.name)));
+        const cols = (t) => new Set(this.db.prepare(`PRAGMA table_info(${t})`).all().map((r) => String(r['name'])));
         if (!cols('accounts').has('external_subject')) {
             this.db.exec('ALTER TABLE accounts ADD COLUMN external_subject TEXT');
         }
@@ -198,20 +198,20 @@ export class Store {
         if (!r)
             return undefined;
         return {
-            id: String(r.id),
-            name: String(r.name),
-            brokerMode: r.broker_mode ?? null,
-            brokerAuth: r.broker_auth ?? null,
-            email: r.email ?? null,
-            phone: r.phone ?? null,
-            tz: String(r.tz),
-            createdAt: Number(r.created_at),
-            agentSelfConfirm: Number(r.agent_self_confirm ?? 0) === 1,
-            deletedAt: r.deleted_at === null || r.deleted_at === undefined ? null : Number(r.deleted_at),
+            id: String(r['id']),
+            name: String(r['name']),
+            brokerMode: r['broker_mode'] ?? null,
+            brokerAuth: r['broker_auth'] ?? null,
+            email: r['email'] ?? null,
+            phone: r['phone'] ?? null,
+            tz: String(r['tz']),
+            createdAt: Number(r['created_at']),
+            agentSelfConfirm: Number(r['agent_self_confirm'] ?? 0) === 1,
+            deletedAt: r['deleted_at'] === null || r['deleted_at'] === undefined ? null : Number(r['deleted_at']),
         };
     }
     listAccountIds() {
-        return this.db.prepare('SELECT id FROM accounts').all().map((r) => String(r.id));
+        return this.db.prepare('SELECT id FROM accounts').all().map((r) => String(r['id']));
     }
     setBroker(accountId, mode, sealedAuth, now = Date.now()) {
         return this.tx(() => {
@@ -248,7 +248,7 @@ export class Store {
     }
     endedAt(ruleId) {
         const r = this.db.prepare('SELECT ended_at FROM rules WHERE id = ?').get(ruleId);
-        return r && r.ended_at !== null && r.ended_at !== undefined ? Number(r.ended_at) : null;
+        return r && r['ended_at'] !== null && r['ended_at'] !== undefined ? Number(r['ended_at']) : null;
     }
     apiKeyActive(keyId) {
         return Boolean(this.db.prepare('SELECT 1 FROM api_keys WHERE id = ? AND revoked_at IS NULL').get(keyId));
@@ -267,7 +267,7 @@ export class Store {
         return this.tx(() => {
             const r = this.db.prepare('SELECT id FROM accounts WHERE external_subject = ?').get(subject);
             if (r) {
-                const a = this.getAccount(String(r.id));
+                const a = this.getAccount(String(r['id']));
                 if (opts.email && opts.email !== a.email)
                     this.setContact(a.id, { email: opts.email });
                 return this.getAccount(a.id);
@@ -292,8 +292,8 @@ export class Store {
         const r = this.db.prepare('SELECT id, account_id FROM api_keys WHERE hash = ? AND revoked_at IS NULL').get(sha256(key));
         if (!r)
             return undefined;
-        this.db.prepare('UPDATE api_keys SET last_used_at = ? WHERE id = ?').run(now, r.id);
-        return { keyId: String(r.id), accountId: String(r.account_id) };
+        this.db.prepare('UPDATE api_keys SET last_used_at = ? WHERE id = ?').run(now, r['id']);
+        return { keyId: String(r['id']), accountId: String(r['account_id']) };
     }
     revokeApiKey(keyId, now = Date.now()) {
         return Number(this.db.prepare('UPDATE api_keys SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL').run(now, keyId).changes) > 0;
@@ -304,7 +304,7 @@ export class Store {
                 .prepare("SELECT id, status FROM rules WHERE account_id = ? AND symbol = ? AND status IN ('pending','active')")
                 .get(accountId, draft.symbol);
             if (clash && !gateOwnedSibling) {
-                throw new Error(`${draft.symbol} already has a ${clash.status} protection (${clash.id}). Kill it first, then create the new one.`);
+                throw new Error(`${draft.symbol} already has a ${clash['status']} protection (${clash['id']}). Kill it first, then create the new one.`);
             }
             const id = newId('rule');
             const expiresAt = now + draft.expiresInDays * 86_400_000;
@@ -357,13 +357,13 @@ export class Store {
         if (!r)
             return undefined;
         return {
-            id: String(r.id),
-            ruleId: String(r.rule_id),
-            accountId: String(r.account_id),
-            cardJson: String(r.card_json),
-            cardHash: String(r.card_hash),
-            signedAt: Number(r.signed_at),
-            signedBy: String(r.signed_by),
+            id: String(r['id']),
+            ruleId: String(r['rule_id']),
+            accountId: String(r['account_id']),
+            cardJson: String(r['card_json']),
+            cardHash: String(r['card_hash']),
+            signedAt: Number(r['signed_at']),
+            signedBy: String(r['signed_by']),
         };
     }
     endRule(ruleId, status, reason, now = Date.now()) {
@@ -385,7 +385,7 @@ export class Store {
             const chunk = ids.slice(i, i + 200);
             const rows = this.db.prepare(`SELECT * FROM rule_state WHERE rule_id IN (${chunk.map(() => '?').join(',')})`).all(...chunk);
             for (const row of rows)
-                out.set(String(row.rule_id), rowToState(String(row.rule_id), row));
+                out.set(String(row['rule_id']), rowToState(String(row['rule_id']), row));
         }
         for (const id of ids)
             if (!out.has(id))
@@ -415,7 +415,7 @@ export class Store {
          WHERE r.status = 'active' OR s.selling_since >= ?
          GROUP BY r.symbol`)
             .all(since, since);
-        return Object.fromEntries(rows.map((r) => [String(r.symbol), { rules: Number(r.rules), triggered: Number(r.triggered ?? 0) }]));
+        return Object.fromEntries(rows.map((r) => [String(r['symbol']), { rules: Number(r['rules']), triggered: Number(r['triggered'] ?? 0) }]));
     }
     aggregateBands(minRules, minPerSymbol) {
         const rows = this.db.prepare("SELECT symbol, qty, hard_floor FROM rules WHERE status = 'active'").all();
@@ -423,18 +423,18 @@ export class Store {
             return { available: false, activeRules: rows.length, symbols: [] };
         const by = new Map();
         for (const r of rows)
-            by.set(String(r.symbol), [...(by.get(String(r.symbol)) ?? []), r]);
+            by.set(String(r['symbol']), [...(by.get(String(r['symbol'])) ?? []), r]);
         const symbols = [];
         for (const [symbol, rs] of [...by.entries()].sort(([a], [b]) => a.localeCompare(b))) {
             if (rs.length < minPerSymbol)
                 continue;
-            const floors = rs.map((r) => Number(r.hard_floor)).sort((a, b) => a - b);
+            const floors = rs.map((r) => Number(r['hard_floor'])).sort((a, b) => a - b);
             const at = (q) => floors[Math.min(floors.length - 1, Math.max(0, Math.round(q * (floors.length - 1))))];
             symbols.push({
                 symbol,
                 rules: rs.length,
-                sharesProtected: Math.round(rs.reduce((s, r) => s + (r.qty === null ? 0 : Number(r.qty)), 0) * 1e9) / 1e9,
-                wholePositionRules: rs.filter((r) => r.qty === null).length,
+                sharesProtected: Math.round(rs.reduce((s, r) => s + (r['qty'] === null ? 0 : Number(r['qty'])), 0) * 1e9) / 1e9,
+                wholePositionRules: rs.filter((r) => r['qty'] === null).length,
                 floorBand: [Math.floor(at(0.1)), Math.ceil(at(0.9))],
             });
         }
@@ -444,7 +444,7 @@ export class Store {
         const r = this.db.prepare('SELECT night_key, night_low FROM rule_state WHERE rule_id = ?').get(ruleId);
         if (!r)
             return;
-        if (r.night_key !== nightKey || r.night_low === null || ref < Number(r.night_low)) {
+        if (r['night_key'] !== nightKey || r['night_low'] === null || ref < Number(r['night_low'])) {
             this.db.prepare('UPDATE rule_state SET night_key = ?, night_low = ?, night_low_at = ?, night_last = ? WHERE rule_id = ?').run(nightKey, ref, ts, ref, ruleId);
         }
         else {
@@ -453,9 +453,9 @@ export class Store {
     }
     getObservation(ruleId) {
         const r = this.db.prepare('SELECT night_key, night_low, night_low_at, night_last FROM rule_state WHERE rule_id = ?').get(ruleId);
-        if (!r || r.night_key === null || r.night_low === null)
+        if (!r || r['night_key'] === null || r['night_low'] === null)
             return undefined;
-        return { nightKey: String(r.night_key), low: Number(r.night_low), lowAt: Number(r.night_low_at), last: Number(r.night_last) };
+        return { nightKey: String(r['night_key']), low: Number(r['night_low']), lowAt: Number(r['night_low_at']), last: Number(r['night_last']) };
     }
     insertOrder(o) {
         this.db
@@ -492,7 +492,7 @@ export class Store {
     appendAuditInner(e) {
         const ts = e.ts ?? Date.now();
         const last = this.db.prepare('SELECT hash FROM audit ORDER BY seq DESC LIMIT 1').get();
-        const prevHash = last ? String(last.hash) : 'genesis';
+        const prevHash = last ? String(last['hash']) : 'genesis';
         const data = canonicalJson(e.data);
         const hash = sha256(`${prevHash}|${ts}|${e.accountId ?? ''}|${e.ruleId ?? ''}|${e.kind}|${data}`);
         const r = this.db
@@ -515,24 +515,24 @@ export class Store {
         if (filter.limit)
             args.push(Math.min(Math.max(1, Math.floor(filter.limit)), 5000));
         const rows = this.db.prepare(sql).all(...args).map((r) => ({
-            seq: Number(r.seq),
-            ts: Number(r.ts),
-            accountId: r.account_id ?? null,
-            ruleId: r.rule_id ?? null,
-            kind: String(r.kind),
-            data: JSON.parse(String(r.data)),
-            prevHash: String(r.prev_hash),
-            hash: String(r.hash),
+            seq: Number(r['seq']),
+            ts: Number(r['ts']),
+            accountId: r['account_id'] ?? null,
+            ruleId: r['rule_id'] ?? null,
+            kind: String(r['kind']),
+            data: JSON.parse(String(r['data'])),
+            prevHash: String(r['prev_hash']),
+            hash: String(r['hash']),
         }));
         return filter.limit ? rows.reverse() : rows;
     }
     verifyAuditChain() {
         let prev = 'genesis';
         for (const r of this.db.prepare('SELECT * FROM audit ORDER BY seq').iterate()) {
-            const h = sha256(`${prev}|${r.ts}|${r.account_id ?? ''}|${r.rule_id ?? ''}|${r.kind}|${r.data}`);
-            if (r.prev_hash !== prev || r.hash !== h)
-                return Number(r.seq);
-            prev = String(r.hash);
+            const h = sha256(`${prev}|${r['ts']}|${r['account_id'] ?? ''}|${r['rule_id'] ?? ''}|${r['kind']}|${r['data']}`);
+            if (r['prev_hash'] !== prev || r['hash'] !== h)
+                return Number(r['seq']);
+            prev = String(r['hash']);
         }
         return null;
     }
@@ -543,14 +543,14 @@ export class Store {
         const r = (date
             ? this.db.prepare('SELECT * FROM reports WHERE account_id = ? AND report_date = ?').get(accountId, date)
             : this.db.prepare('SELECT * FROM reports WHERE account_id = ? ORDER BY report_date DESC LIMIT 1').get(accountId));
-        return r ? { date: String(r.report_date), body: String(r.body), createdAt: Number(r.created_at), delivery: JSON.parse(String(r.delivery)) } : undefined;
+        return r ? { date: String(r['report_date']), body: String(r['body']), createdAt: Number(r['created_at']), delivery: JSON.parse(String(r['delivery'])) } : undefined;
     }
     setReportDelivery(accountId, date, delivery) {
         this.db.prepare('UPDATE reports SET delivery = ? WHERE account_id = ? AND report_date = ?').run(JSON.stringify(delivery), accountId, date);
     }
     getSetting(key) {
         const r = this.db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
-        return r ? String(r.value) : undefined;
+        return r ? String(r['value']) : undefined;
     }
     setSetting(key, value) {
         this.db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run(key, value);
@@ -561,7 +561,7 @@ export class Store {
     acquireLease(name, holder, ttlMs, now = Date.now()) {
         return this.tx(() => {
             const r = this.db.prepare('SELECT holder, expires_at FROM leases WHERE name = ?').get(name);
-            if (r && String(r.holder) !== holder && Number(r.expires_at) > now)
+            if (r && String(r['holder']) !== holder && Number(r['expires_at']) > now)
                 return false;
             this.db.prepare('INSERT OR REPLACE INTO leases (name, holder, expires_at) VALUES (?, ?, ?)').run(name, holder, now + ttlMs);
             return true;
@@ -574,9 +574,9 @@ export class Store {
         return this.tx(() => {
             const r = this.db.prepare('SELECT * FROM oauth_states WHERE state = ?').get(state);
             this.db.prepare('DELETE FROM oauth_states WHERE state = ? OR expires_at < ?').run(state, now);
-            if (!r || Number(r.expires_at) < now || !this.apiKeyActive(String(r.key_id)))
+            if (!r || Number(r['expires_at']) < now || !this.apiKeyActive(String(r['key_id'])))
                 return undefined;
-            return { accountId: String(r.account_id), mode: String(r.mode), keyId: String(r.key_id) };
+            return { accountId: String(r['account_id']), mode: String(r['mode']), keyId: String(r['key_id']) };
         });
     }
     savePendingConnection(nonce, p) {
@@ -586,9 +586,9 @@ export class Store {
         return this.tx(() => {
             const r = this.db.prepare('SELECT * FROM oauth_pending WHERE nonce = ?').get(nonce);
             this.db.prepare('DELETE FROM oauth_pending WHERE nonce = ? OR expires_at < ?').run(nonce, now);
-            if (!r || Number(r.expires_at) < now || !this.apiKeyActive(String(r.key_id)))
+            if (!r || Number(r['expires_at']) < now || !this.apiKeyActive(String(r['key_id'])))
                 return undefined;
-            return { accountId: String(r.account_id), mode: String(r.mode), sealed: String(r.sealed) };
+            return { accountId: String(r['account_id']), mode: String(r['mode']), sealed: String(r['sealed']) };
         });
     }
 }

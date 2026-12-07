@@ -19,10 +19,10 @@ const flag = (name: string) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : undefined;
 };
-const err = (m: string) => process.stderr.write(`${m}\n`);
+const err = (m: string): void => { process.stderr.write(`${m}\n`); };
 
 function defaultDb(): string {
-  if (process.env.NIGHT_STOP_DB) return process.env.NIGHT_STOP_DB;
+  if (process.env['NIGHT_STOP_DB']) return process.env['NIGHT_STOP_DB'];
   const dir = join(homedir(), '.night-stop');
   mkdirSync(dir, { recursive: true });
   return join(dir, 'night-stop.sqlite');
@@ -32,10 +32,10 @@ async function main() {
   switch (cmd) {
     case 'serve': {
       const app = createApp({ dbPath: defaultDb(), log: err });
-      const port = Number(flag('port') ?? process.env.PORT ?? 8787);
-      const host = process.env.HOST || '127.0.0.1';   // Docker/Railway set HOST=:: (private network)
+      const port = Number(flag('port') ?? process.env['PORT'] ?? 8787);
+      const host = process.env['HOST'] || '127.0.0.1';   // Docker/Railway set HOST=:: (private network)
       createHttpServer(app).listen(port, host, () => err(`night-stop MCP on http://${host.includes(':') ? `[${host}]` : host}:${port}/mcp`));
-      if (process.env.NIGHT_STOP_NO_MONITOR !== '1') app.runner.start();
+      if (process.env['NIGHT_STOP_NO_MONITOR'] !== '1') app.runner.start();
       break;
     }
     case 'monitor': {
@@ -51,14 +51,15 @@ async function main() {
       const accountId = localAccount(app);
       const server = createMcpServer({ store: app.store, runner: app.runner, gate: app.gate, reviews: app.reviews, automations: app.automations, copies:app.copies, accountId, actor: 'local-agent', actorKind: 'agent', brokerFor: app.brokerFor, params: app.params, now: app.now });
       await server.connect(new StdioServerTransport());
-      if (process.env.NIGHT_STOP_MONITOR === '1') app.runner.start();
+      if (process.env['NIGHT_STOP_MONITOR'] === '1') app.runner.start();
       break;
     }
     case 'account:create': {
       const app = createApp({ dbPath: defaultDb() });
       const name = flag('name');
       if (!name) return err('usage: night-stop account:create --name <name> [--email e] [--phone p] [--tz America/New_York]');
-      const a = app.store.createAccount({ name, email: flag('email') ?? null, phone: flag('phone') ?? null, tz: flag('tz') });
+      const tz = flag('tz');
+      const a = app.store.createAccount({ name, email: flag('email') ?? null, phone: flag('phone') ?? null, ...(tz !== undefined ? { tz } : {}) });
       const k = app.store.createApiKey(a.id, 'default');
       process.stdout.write(`${JSON.stringify({ account_id: a.id, api_key: k.key, key_id: k.id }, null, 2)}\nStore the API key now; it is not shown again.\n`);
       break;
@@ -83,9 +84,9 @@ async function main() {
       const app = createApp({ dbPath: defaultDb() });
       const acct = flag('account');
       if (!acct || !app.box) return err('usage: NIGHT_STOP_MASTER_KEY=... ALPACA_KEY_ID=... ALPACA_SECRET_KEY=... night-stop account:alpaca-keys --account <id> [--live]');
-      if (!process.env.ALPACA_KEY_ID || !process.env.ALPACA_SECRET_KEY) return err('set ALPACA_KEY_ID and ALPACA_SECRET_KEY');
+      if (!process.env['ALPACA_KEY_ID'] || !process.env['ALPACA_SECRET_KEY']) return err('set ALPACA_KEY_ID and ALPACA_SECRET_KEY');
       const mode = args.includes('--live') ? 'live' : 'paper';
-      app.store.setBroker(acct, mode, app.box.seal(JSON.stringify({ type: 'keys', keyId: process.env.ALPACA_KEY_ID, secretKey: process.env.ALPACA_SECRET_KEY })));
+      app.store.setBroker(acct, mode, app.box.seal(JSON.stringify({ type: 'keys', keyId: process.env['ALPACA_KEY_ID'], secretKey: process.env['ALPACA_SECRET_KEY'] })));
       process.stdout.write(`Alpaca ${mode} keys attached to ${acct}\n`);
       break;
     }

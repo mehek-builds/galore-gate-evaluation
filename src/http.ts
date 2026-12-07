@@ -102,19 +102,19 @@ export function createHttpServer(app: App, opts: HttpOptions = {}): Server {
   const oauthLimiter = new WindowLimiter(opts.oauthLimit ?? 30);
   const maxBody = opts.maxBodyBytes ?? 256 * 1024;
 
-  const oauthConfigured = Boolean(env.ALPACA_OAUTH_CLIENT_ID && env.ALPACA_OAUTH_CLIENT_SECRET && env.NIGHT_STOP_PUBLIC_URL && app.box);
-  const redirectUri = `${env.NIGHT_STOP_PUBLIC_URL ?? ''}/oauth/alpaca/callback`;
+  const oauthConfigured = Boolean(env['ALPACA_OAUTH_CLIENT_ID'] && env['ALPACA_OAUTH_CLIENT_SECRET'] && env['NIGHT_STOP_PUBLIC_URL'] && app.box);
+  const redirectUri = `${env['NIGHT_STOP_PUBLIC_URL'] ?? ''}/oauth/alpaca/callback`;
   const oauthLink = (accountId: string, mode: 'paper' | 'live', keyId: string) => {
     if (!oauthConfigured) return undefined;
     const state = randomBytes(24).toString('base64url');
     app.store.saveOauthState(state, accountId, mode, keyId, Date.now() + 15 * 60_000);
     const q = new URLSearchParams({
-      response_type: 'code', client_id: env.ALPACA_OAUTH_CLIENT_ID!, redirect_uri: redirectUri, state, scope: 'account:write trading data', env: mode,
+      response_type: 'code', client_id: env['ALPACA_OAUTH_CLIENT_ID']!, redirect_uri: redirectUri, state, scope: 'account:write trading data', env: mode,
     });
     return `https://app.alpaca.markets/oauth/authorize?${q}`;
   };
 
-  const platformToken = env.NIGHT_STOP_PLATFORM_TOKEN && env.NIGHT_STOP_PLATFORM_TOKEN.length >= 32 ? env.NIGHT_STOP_PLATFORM_TOKEN : undefined;
+  const platformToken = env['NIGHT_STOP_PLATFORM_TOKEN'] && env['NIGHT_STOP_PLATFORM_TOKEN'].length >= 32 ? env['NIGHT_STOP_PLATFORM_TOKEN'] : undefined;
 
   const lanes = new Map<string, { server: McpServer; tail: Promise<void> }>();
 
@@ -123,7 +123,7 @@ export function createHttpServer(app: App, opts: HttpOptions = {}): Server {
     let lane = lanes.get(key);
     if (!lane) {
       const server = createMcpServer({
-        store: app.store, runner: app.runner, gate: app.gate, reviews: app.reviews, automations: app.automations, copies: app.copies, accountId: who.accountId, actor: who.actor, actorKind: who.actorKind ?? 'agent', confirmUrl: env.NIGHT_STOP_CONFIRM_URL || undefined,
+        store: app.store, runner: app.runner, gate: app.gate, reviews: app.reviews, automations: app.automations, copies: app.copies, accountId: who.accountId, actor: who.actor, actorKind: who.actorKind ?? 'agent', confirmUrl: env['NIGHT_STOP_CONFIRM_URL'] || undefined,
         brokerFor: app.brokerFor, params: app.params, oauthLink: who.connectHint ? undefined : oauthLink, connectHint: who.connectHint, now: app.now,
         allowedTools: opts.allowedTools,
         serverInfo: opts.serverInfo,
@@ -134,7 +134,7 @@ export function createHttpServer(app: App, opts: HttpOptions = {}): Server {
     }
     const current = lane;
     const run = current.tail.then(async () => {
-      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+      const transport = new StreamableHTTPServerTransport({ enableJsonResponse: true });
       await current.server.connect(transport);
       try {
         await transport.handleRequest(req, res, body);
@@ -155,7 +155,7 @@ export function createHttpServer(app: App, opts: HttpOptions = {}): Server {
     try {
       const url = new URL(req.url ?? '/', 'http://localhost');
       if (opts.allowedPaths && !opts.allowedPaths.includes(url.pathname)) return send(res, 404, { error: 'not found' });
-      const fwd = env.TRUST_PROXY === '1' ? String(req.headers['x-forwarded-for'] ?? '').split(',')[0]!.trim() : '';
+      const fwd = env['TRUST_PROXY'] === '1' ? String(req.headers['x-forwarded-for'] ?? '').split(',')[0]!.trim() : '';
       const ip = fwd || req.socket.remoteAddress || 'unknown';
       if (req.method === 'GET' && url.pathname === '/health') return send(res, 200, { ok: true, service: opts.serverInfo?.name ?? 'night-stop' });
 
@@ -170,7 +170,7 @@ export function createHttpServer(app: App, opts: HttpOptions = {}): Server {
           method: 'POST',
           headers: { 'content-type': 'application/x-www-form-urlencoded' },
           body: new URLSearchParams({
-            grant_type: 'authorization_code', code, client_id: env.ALPACA_OAUTH_CLIENT_ID!, client_secret: env.ALPACA_OAUTH_CLIENT_SECRET!, redirect_uri: redirectUri,
+            grant_type: 'authorization_code', code, client_id: env['ALPACA_OAUTH_CLIENT_ID']!, client_secret: env['ALPACA_OAUTH_CLIENT_SECRET']!, redirect_uri: redirectUri,
           }).toString(),
         });
         if (!tokenRes.ok) return html(res, 502, '<h1>Alpaca did not complete the connection</h1><p>Try again from your agent.</p>');
@@ -273,7 +273,7 @@ export function createHttpServer(app: App, opts: HttpOptions = {}): Server {
         }
         if (Array.isArray(body)) return send(res, 400, { jsonrpc: '2.0', error: { code: -32600, message: 'JSON-RPC batches are not supported.' }, id: null });
         return serveMcp(req, res, body, {
-          accountId: account.id, actor: `${subject}:${actorHeader}`, actorKind: actorHeader, connectHint: env.NIGHT_STOP_CONNECT_HINT ?? 'Connect Alpaca from the Night Stop page of your dashboard.',
+          accountId: account.id, actor: `${subject}:${actorHeader}`, actorKind: actorHeader, connectHint: env['NIGHT_STOP_CONNECT_HINT'] ?? 'Connect Alpaca from the Night Stop page of your dashboard.',
         });
       }
 

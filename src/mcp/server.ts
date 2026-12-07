@@ -19,8 +19,8 @@ import {draftKindSchema,discardDraft} from '../draft-quota.js';
 
 export interface McpContext {
   /** Optional packaged surface. Disabled tools cannot be listed or called. */
-  allowedTools?: readonly string[];
-  serverInfo?: { name: string; version: string };
+  allowedTools?: readonly string[] | undefined;
+  serverInfo?: { name: string; version: string } | undefined;
   gate?: OrderGate;
   reviews?: OrderReviews;
   automations?: OrderAutomations;
@@ -34,16 +34,16 @@ export interface McpContext {
    * 'member' means a person confirmed in a signed-in host page (e.g. the Galore dashboard).
    * 'agent' is any AI or API key: its sign_mandate only prepares the protection unless the member turned on AI confirmation.
    */
-  actorKind?: 'member' | 'agent';
+  actorKind?: 'member' | 'agent' | undefined;
   /** Where the member confirms a prepared protection (e.g. https://app.trygalore.com/#night-stop). */
-  confirmUrl?: string;
+  confirmUrl?: string | undefined;
   brokerFor: (accountId: string) => Broker | undefined;
   params: EngineParams;
-  now?: () => number;
+  now?: (() => number) | undefined;
   /** Builds an Alpaca OAuth link for this account, when the hosted OAuth app is configured. */
-  oauthLink?: (accountId: string, mode: 'paper' | 'live', keyId: string) => string | undefined;
+  oauthLink?: ((accountId: string, mode: 'paper' | 'live', keyId: string) => string | undefined) | undefined;
   /** Shown by connect_alpaca when a host platform (e.g. Galore) owns the connection screen. */
-  connectHint?: string;
+  connectHint?: string | undefined;
 }
 
 type ToolResult = { content: { type: 'text'; text: string }[]; isError?: boolean; structuredContent?: Record<string, unknown> };
@@ -72,8 +72,8 @@ const protectionShape = {
 };
 
 type ProtectionArgs = {
-  text?: string; symbol?: string; qty?: number | 'all'; soft_line?: number; hard_floor?: number; floor_min?: number;
-  preset?: 'careful' | 'balanced' | 'loose'; sessions?: (typeof PROTECTABLE_SESSIONS)[number][]; expires_in_days?: number;
+  text?: string | undefined; symbol?: string | undefined; qty?: number | 'all' | undefined; soft_line?: number | undefined; hard_floor?: number | undefined; floor_min?: number | undefined;
+  preset?: 'careful' | 'balanced' | 'loose' | undefined; sessions?: (typeof PROTECTABLE_SESSIONS)[number][] | undefined; expires_in_days?: number | undefined;
 };
 
 function describeRule(rule: Pick<Rule, 'symbol' | 'qty' | 'softLine' | 'hardFloor' | 'floorMin' | 'sessions' | 'expiresAt'>): string {
@@ -177,7 +177,7 @@ export function createMcpServer(ctx: McpContext): McpServer {
     registerTool('revoke_order_mandate',{description:'Member only: permanently end one entry permission. Later orders under it are blocked; it cannot be re-signed. Existing signed protective exits stay active.',inputSchema:z.object({mandate_id:z.string().min(1).max(100)}).strict()},wrap(async({mandate_id}:{mandate_id:string})=>ok('Permission revoked. Existing protection remains active.',gate.revokeMandate(ctx.accountId,mandate_id,ctx.actor,ctx.actorKind??'agent'))));
     registerTool('halt_entries', { description: 'Stop new Gate entries while preserving existing signed Night Stop protective exits.', inputSchema:z.object({}).strict() }, wrap(async () => ok('Entries halted. Existing protection remains active.',gate.halt(ctx.accountId))));
     registerTool('gate_status', { description: 'Entry mandates, actual broker lifecycle status, unknown submissions and linked Night Stop protections.', inputSchema:z.object({}).strict() }, wrap(async () => ok('Gate status.',gate.status(ctx.accountId))));
-    registerTool('close_owned_entry', {description:'Request a reduction of this agent’s confirmed Gate-owned entry, under the existing signed exit floor. Works while new entries are halted.',inputSchema:z.object({client_order_id:z.string(),qty:z.number().int().positive().optional()}).strict()},wrap(async({client_order_id,qty}:{client_order_id:string;qty?:number})=>ok('Exit requested, not yet filled.',gate.requestOwnedExit(ctx.accountId,ctx.actor,client_order_id,qty))));
+    registerTool('close_owned_entry', {description:'Request a reduction of this agent’s confirmed Gate-owned entry, under the existing signed exit floor. Works while new entries are halted.',inputSchema:z.object({client_order_id:z.string(),qty:z.number().int().positive().optional()}).strict()},wrap(async({client_order_id,qty}:{client_order_id:string;qty?:number|undefined})=>ok('Exit requested, not yet filled.',gate.requestOwnedExit(ctx.accountId,ctx.actor,client_order_id,qty))));
   }
   if(ctx.copies){
     const c=ctx.copies;
@@ -437,7 +437,7 @@ export function createMcpServer(ctx: McpContext): McpServer {
       description: 'What happened overnight: what moved, what Night Stop did, fill prices. Pass a date (YYYY-MM-DD) for a past report.',
       inputSchema: z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).strict(),
     },
-    wrap(async ({ date }: { date?: string }) => {
+    wrap(async ({ date }: { date?: string | undefined }) => {
       const saved = ctx.store.getReport(ctx.accountId, date);
       if (saved) return { content: [{ type: 'text', text: saved.body }], structuredContent: { date: saved.date, delivery: saved.delivery } };
       if (date) return fail(`No report for ${date}.`);
@@ -453,7 +453,7 @@ export function createMcpServer(ctx: McpContext): McpServer {
       description: 'Append-only record of every decision, quote snapshot and order, newest last.',
       inputSchema: z.object({ rule_id: z.string().max(64).optional(), limit: z.number().int().min(1).max(500).default(100) }).strict(),
     },
-    wrap(async ({ rule_id, limit }: { rule_id?: string; limit: number }) => {
+    wrap(async ({ rule_id, limit }: { rule_id?: string | undefined; limit: number }) => {
       if (rule_id) {
         const r = ctx.store.getRule(rule_id);
         if (!r || r.accountId !== ctx.accountId) return fail('No such protection on this account.');

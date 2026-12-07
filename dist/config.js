@@ -37,7 +37,7 @@ export const PRESETS = {
 export function paramsFromEnv(env = process.env) {
     return {
         ...DEFAULT_PARAMS,
-        weekendTradingEnabled: env.NIGHT_STOP_WEEKEND_TRADING === '1',
+        weekendTradingEnabled: env['NIGHT_STOP_WEEKEND_TRADING'] === '1',
     };
 }
 //# sourceMappingURL=config.js.map

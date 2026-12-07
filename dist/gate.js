@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { randomBytes } from 'node:crypto';
 import { canonicalJson, newId, sha256 } from './crypto.js';
 import { referencePrice } from './engine.js';
-import { adverseLossCents, cents, costWithinBuyingPower, quantityCap, reportedLossCents, wholeShareQty } from './money.js';
+import { adverseLossCents, buyingPowerCents, cents, quantityCap, reportedLossCents, wholeShareQty } from './money.js';
+import { limitDecisionSelected } from './decision.js';
 import { etParts, sessionAt } from './sessions.js';
 import { localParts, localOccurrence } from './zoned-time.js';
 import { withDraftQuota } from './draft-quota.js';
@@ -127,11 +128,11 @@ export class OrderGate {
         if (actorKind !== 'member')
             throw new Error('Only an authenticated member may sign entry permissions');
         const row = this.store.db.prepare('SELECT * FROM gate_mandates WHERE id=? AND account_id=?').get(mandateId, accountId);
-        if (!row || row.status !== 'pending' || row.card_hash !== cardHash)
+        if (!row || row['status'] !== 'pending' || row['card_hash'] !== cardHash)
             throw new Error('pending exact mandate/card required');
-        if (row.broker_binding !== this.binding(accountId))
+        if (row['broker_binding'] !== this.binding(accountId))
             throw new Error('broker connection changed');
-        const card = this.readCard(accountId, String(row.broker_binding), String(row.card), String(row.card_hash));
+        const card = this.readCard(accountId, String(row['broker_binding']), String(row['card']), String(row['card_hash']));
         if (card.expiresAt <= this.now())
             throw new Error('mandate expired');
         this.store.db.prepare("UPDATE gate_mandates SET status='active',signed_by=?,signed_at=? WHERE id=? AND status='pending'").run(actor, this.now(), mandateId);
@@ -143,16 +144,16 @@ export class OrderGate {
             const row = this.store.db.prepare('SELECT * FROM gate_mandates WHERE id=? AND account_id=?').get(mandateId, accountId);
             if (!row)
                 throw new Error('No such account mandate');
-            const card = JSON.parse(String(row.card)), account = this.store.getAccount(accountId);
-            const integrityValid = sha256(canonicalJson({ accountId, binding: String(row.broker_binding), ...gateMandateSchema.parse(card) })) === row.card_hash;
-            const matchesCurrent = row.broker_binding === this.binding(accountId);
+            const card = JSON.parse(String(row['card'])), account = this.store.getAccount(accountId);
+            const integrityValid = sha256(canonicalJson({ accountId, binding: String(row['broker_binding']), ...gateMandateSchema.parse(card) })) === row['card_hash'];
+            const matchesCurrent = row['broker_binding'] === this.binding(accountId);
             let reviewToken, reviewExpiresAt;
-            if (kind === 'member' && row.status === 'pending' && integrityValid && matchesCurrent && Number(card.expiresAt) > this.now()) {
+            if (kind === 'member' && row['status'] === 'pending' && integrityValid && matchesCurrent && Number(card.expiresAt) > this.now()) {
                 reviewToken = randomBytes(24).toString('base64url');
                 reviewExpiresAt = Math.min(this.now() + 5 * 60000, Number(card.expiresAt));
-                this.store.db.prepare('INSERT OR REPLACE INTO gate_member_views(account_id,mandate_id,actor,card_hash,token_hash,expires_at) VALUES(?,?,?,?,?,?)').run(accountId, mandateId, actor, String(row.card_hash), sha256(reviewToken), reviewExpiresAt);
+                this.store.db.prepare('INSERT OR REPLACE INTO gate_member_views(account_id,mandate_id,actor,card_hash,token_hash,expires_at) VALUES(?,?,?,?,?,?)').run(accountId, mandateId, actor, String(row['card_hash']), sha256(reviewToken), reviewExpiresAt);
             }
-            return { mandateId, status: String(row.status), card, cardHash: String(row.card_hash), integrityValid, account: { id: accountId, name: account.name, brokerMode: account.brokerMode }, brokerConnection: { matchesCurrent, fingerprint: sha256(String(row.broker_binding)) }, ...(reviewToken ? { reviewToken, reviewExpiresAt } : {}), reviewInstruction: 'Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card.' };
+            return { mandateId, status: String(row['status']), card, cardHash: String(row['card_hash']), integrityValid, account: { id: accountId, name: account.name, brokerMode: account.brokerMode }, brokerConnection: { matchesCurrent, fingerprint: sha256(String(row['broker_binding'])) }, ...(reviewToken ? { reviewToken, reviewExpiresAt } : {}), reviewInstruction: 'Display this stored card directly in the trusted member interface before confirmation. Agent-provided descriptions are not the permission card.' };
         });
     }
     confirmMandate(accountId, mandateId, cardHash, reviewToken, actor, kind) {
@@ -160,7 +161,7 @@ export class OrderGate {
             throw new Error('Only an authenticated member can confirm the stored mandate card');
         return this.store.tx(() => {
             const view = this.store.db.prepare('SELECT * FROM gate_member_views WHERE account_id=? AND mandate_id=? AND actor=? AND card_hash=? AND token_hash=?').get(accountId, mandateId, actor, cardHash, sha256(reviewToken));
-            if (!view || Number(view.expires_at) <= this.now())
+            if (!view || Number(view['expires_at']) <= this.now())
                 throw new Error('MEMBER_CARD_READ_REQUIRED: fetch the stored card in this member session before confirming');
             const result = this.sign(accountId, mandateId, cardHash, actor, kind);
             this.store.db.prepare('DELETE FROM gate_member_views WHERE account_id=? AND mandate_id=? AND actor=?').run(accountId, mandateId, actor);
@@ -186,7 +187,7 @@ export class OrderGate {
         return { halted: true, protectionPreserved: true };
     }
     status(accountId) {
-        return { draftLimits: { perMinute: 10, perDay: 40, pending: 100, budget: this.store.db.prepare('SELECT day,day_count,minute_at,minute_count FROM gate_draft_budgets WHERE account_id=?').get(accountId) }, mandates: this.store.db.prepare("SELECT id,status,halted,signed_at,card,card_hash FROM gate_mandates WHERE account_id=? ORDER BY (status='pending') DESC,rowid DESC LIMIT 100").all(accountId).map(row => ({ ...row, card: JSON.parse(String(row.card)) })),
+        return { draftLimits: { perMinute: 10, perDay: 40, pending: 100, budget: this.store.db.prepare('SELECT day,day_count,minute_at,minute_count FROM gate_draft_budgets WHERE account_id=?').get(accountId) }, mandates: this.store.db.prepare("SELECT id,status,halted,signed_at,card,card_hash FROM gate_mandates WHERE account_id=? ORDER BY (status='pending') DESC,rowid DESC LIMIT 100").all(accountId).map(row => ({ ...row, card: JSON.parse(String(row['card'])) })),
             entries: this.store.db.prepare('SELECT client_id,symbol,qty,status,filled_qty,rule_id,error FROM gate_entries WHERE account_id=? ORDER BY created_at').all(accountId),
             incidents: this.store.db.prepare('SELECT * FROM gate_incidents WHERE account_id=? ORDER BY opened_at').all(accountId), connection: this.store.db.prepare('SELECT * FROM gate_connections WHERE account_id=?').get(accountId), exitChecks: this.store.db.prepare('SELECT c.* FROM gate_exit_checks c JOIN rules r ON r.id=c.rule_id WHERE r.account_id=?').all(accountId) };
     }
@@ -199,12 +200,12 @@ export class OrderGate {
     }
     permission(accountId, agent, intent, automationId) {
         const row = this.store.db.prepare('SELECT * FROM gate_mandates WHERE id=? AND account_id=?').get(intent.mandateId, accountId);
-        if (!row || row.status !== 'active' || !row.signed_by)
+        if (!row || row['status'] !== 'active' || !row['signed_by'])
             throw new Error('NO_SIGNED_MANDATE');
-        const card = this.readCard(accountId, String(row.broker_binding), String(row.card), String(row.card_hash));
-        if (row.halted || this.store.platformHalted())
+        const card = this.readCard(accountId, String(row['broker_binding']), String(row['card']), String(row['card_hash']));
+        if (row['halted'] || this.store.platformHalted())
             throw new Error('ENTRIES_HALTED');
-        if (row.broker_binding !== this.binding(accountId))
+        if (row['broker_binding'] !== this.binding(accountId))
             throw new Error('BROKER_BINDING_CHANGED');
         if (card.expiresAt <= this.now() || intent.validUntil <= this.now() || intent.validUntil > this.now() + 60_000)
             throw new Error('EXPIRED_OR_UNBOUNDED_INTENT');
@@ -218,15 +219,15 @@ export class OrderGate {
             if (!automationId)
                 throw new Error('SIGNED_AUTOMATION_REQUIRED');
             const row = this.store.db.prepare("SELECT * FROM gate_automations WHERE id=? AND account_id=? AND agent=? AND mandate_id=? AND status='active'").get(automationId, accountId, agent, intent.mandateId);
-            if (!row || !row.signed_by || sha256(String(row.card)) !== row.card_hash)
+            if (!row || !row['signed_by'] || sha256(String(row['card'])) !== row['card_hash'])
                 throw new Error('AUTOMATION_AUTHORITY_INVALID');
-            const signed = JSON.parse(String(row.card));
-            if (signed.parentHash !== String(this.store.db.prepare('SELECT card_hash FROM gate_mandates WHERE id=?').get(intent.mandateId)?.card_hash) || signed.expiresAt <= this.now())
+            const signed = JSON.parse(String(row['card']));
+            if (signed.parentHash !== String(this.store.db.prepare('SELECT card_hash FROM gate_mandates WHERE id=?').get(intent.mandateId)?.['card_hash']) || signed.expiresAt <= this.now())
                 throw new Error('AUTOMATION_EXPIRED_OR_PARENT_CHANGED');
             const { mandateId, eventId, validUntil, trigger, ...template } = intent;
             if (canonicalJson(template) !== canonicalJson(signed.template) || !eventId.startsWith(`${automationId}:`))
                 throw new Error('AUTOMATION_INTENT_CHANGED');
-            const allocated = this.store.db.prepare('SELECT event_id FROM gate_entries WHERE account_id=?').all(accountId).filter(r => String(r.event_id).startsWith(`${automationId}:`) && r.event_id !== intent.eventId).length;
+            const allocated = this.store.db.prepare('SELECT event_id FROM gate_entries WHERE account_id=?').all(accountId).filter(r => String(r['event_id']).startsWith(`${automationId}:`) && r['event_id'] !== intent.eventId).length;
             if (allocated >= signed.maxOccurrences)
                 throw new Error('AUTOMATION_OCCURRENCE_CAP');
             if (signed.condition.kind === 'at_time' && (this.now() < signed.condition.at || this.now() > signed.condition.at + signed.condition.maxDelayMs))
@@ -237,7 +238,7 @@ export class OrderGate {
                     throw new Error('AUTOMATION_WINDOW_CLOSED');
             }
             if (signed.condition.kind === 'price_below' || signed.condition.kind === 'price_above') {
-                const state = JSON.parse(String(row.state));
+                const state = JSON.parse(String(row['state']));
                 if (!trigger || trigger.kind !== (signed.condition.kind === 'price_below' ? 'below' : 'above') || trigger.threshold !== signed.condition.threshold || state.breachSince == null || eventId !== `${automationId}:${state.breachSince}` || this.now() - state.breachSince < signed.condition.holdMs || this.now() - state.lastAt > this.params.quoteFreshnessMs)
                     throw new Error('AUTOMATION_TRIGGER_UNVERIFIED');
             }
@@ -258,12 +259,12 @@ export class OrderGate {
         if (automationId || windowMs === 0 || this.memberConfirmedReview(intent.eventId))
             return undefined;
         const now = this.now(), limit = cents(intent.limitPrice);
-        const book = states ?? this.store.getStates(entries.map(entry => String(entry.rule_id)));
-        return entries.find(e => e.symbol === intent.symbol && e.event_id !== intent.eventId && Number(e.qty) === qty
-            && now - Number(e.created_at) < windowMs
-            && !['submitting', 'open', 'unknown', ...DEAD_ENTRY].includes(String(e.status))
-            && Number(e.filled_qty) - (book.get(String(e.rule_id))?.soldQty ?? 0) > 0
-            && cents(JSON.parse(String(e.intent)).limitPrice) === limit);
+        const book = states ?? this.store.getStates(entries.map(entry => String(entry['rule_id'])));
+        return entries.find(e => e['symbol'] === intent.symbol && e['event_id'] !== intent.eventId && Number(e['qty']) === qty
+            && now - Number(e['created_at']) < windowMs
+            && !['submitting', 'open', 'unknown', ...DEAD_ENTRY].includes(String(e['status']))
+            && Number(e['filled_qty']) - (book.get(String(e['rule_id']))?.soldQty ?? 0) > 0
+            && cents(JSON.parse(String(e['intent'])).limitPrice) === limit);
     }
     memberConfirmedReview(eventId) {
         return !!this.store.db.prepare("SELECT 1 FROM gate_reviews WHERE id=? AND signed_by IS NOT NULL AND status IN ('confirmed','consumed')").get(eventId);
@@ -272,15 +273,15 @@ export class OrderGate {
         return this.store.tx(() => {
             const now = this.now(), hash = sha256(canonicalJson({ ...intent, validUntil: undefined }));
             const prior = this.store.db.prepare('SELECT * FROM gate_preflights WHERE account_id=? AND agent=? AND event_id=? ORDER BY created_at DESC LIMIT 1').get(accountId, agent, intent.eventId);
-            if (prior && prior.intent_hash !== hash)
+            if (prior && prior['intent_hash'] !== hash)
                 return { outcome: 'BLOCK', reason: 'EVENT_INTENT_CHANGED' };
             const rows = this.store.db.prepare('SELECT status,created_at,day FROM gate_preflights WHERE account_id=? AND created_at>=?').all(accountId, now - 2 * 86400_000);
-            if (rows.some(row => row.status === 'busy' && now - Number(row.created_at) < 180000))
+            if (rows.some(row => row['status'] === 'busy' && now - Number(row['created_at']) < 180000))
                 return { outcome: 'HOLD', reason: 'ENTRY_PREFLIGHT_BUSY' };
-            if (rows.filter(row => now - Number(row.created_at) < 60000).length >= (card.maxPreflightChecksPerMinute ?? 4))
+            if (rows.filter(row => now - Number(row['created_at']) < 60000).length >= (card.maxPreflightChecksPerMinute ?? 4))
                 return { outcome: 'HOLD', reason: 'ENTRY_PREFLIGHT_RATE_LIMIT' };
             const day = etParts(now).date;
-            if (rows.filter(row => row.day === day).length >= (card.maxPreflightChecksPerDay ?? 40))
+            if (rows.filter(row => row['day'] === day).length >= (card.maxPreflightChecksPerDay ?? 40))
                 return { outcome: 'HOLD', reason: 'ENTRY_PREFLIGHT_DAILY_LIMIT' };
             const id = newId('preflight');
             this.store.db.prepare("INSERT INTO gate_preflights(id,account_id,agent,event_id,intent_hash,status,created_at,day) VALUES(?,?,?,?,?,'busy',?,?)").run(id, accountId, agent, intent.eventId, hash, now, day);
@@ -302,7 +303,7 @@ export class OrderGate {
                 console.error('gate decision failed', e.message);
                 const p = gateIntentSchema.safeParse(raw);
                 const row = p.success ? this.store.db.prepare('SELECT client_id,status,rule_id,qty FROM gate_entries WHERE account_id=? AND agent=? AND event_id=?').get(accountId, agent, p.data.eventId) : undefined;
-                result = row ? { outcome: 'HOLD', reason: 'GATE_INTERNAL_ERROR', status: String(row.status), clientOrderId: String(row.client_id), ruleId: String(row.rule_id), qty: Number(row.qty) }
+                result = row ? { outcome: 'HOLD', reason: 'GATE_INTERNAL_ERROR', status: String(row['status']), clientOrderId: String(row['client_id']), ruleId: String(row['rule_id']), qty: Number(row['qty']) }
                     : { outcome: 'HOLD', reason: 'GATE_INTERNAL_ERROR' };
             }
         }
@@ -342,20 +343,20 @@ export class OrderGate {
         }
         const existing = this.store.db.prepare('SELECT * FROM gate_entries WHERE account_id=? AND agent=? AND event_id=?').get(accountId, agent, intent.eventId);
         if (existing)
-            return { outcome: 'HOLD', reason: 'EVENT_ALREADY_ALLOCATED', clientOrderId: String(existing.client_id), status: String(existing.status) };
+            return { outcome: 'HOLD', reason: 'EVENT_ALREADY_ALLOCATED', clientOrderId: String(existing['client_id']), status: String(existing['status']) };
         let qty = intent.qty ?? wholeShareQty(intent.notionalUsd, intent.limitPrice);
         const originalQty = qty;
-        if (qty < 1)
-            return { outcome: 'BLOCK', reason: 'BELOW_WHOLE_SHARE_MINIMUM' };
         const plannedRiskPerShare = cents(intent.limitPrice) - cents(intent.floorMin) + cents(card.costAllowanceUsd ?? 1);
         const cap = quantityCap({ maxQty: card.maxQty, maxOrderUsd: card.maxOrderUsd, maxRiskUsd: card.maxRiskUsd, limitPrice: intent.limitPrice, floorMin: intent.floorMin, costAllowanceUsd: card.costAllowanceUsd ?? 1 });
-        if (qty > cap) {
-            if (!card.resizeDown)
-                return { outcome: 'BLOCK', reason: 'SIZE_OR_RISK_LIMIT' };
-            if (cap < 1 || cap / qty * 100 < card.minRetainedPct)
-                return { outcome: 'HOLD', reason: 'RESIZE_REQUIRES_REVIEW' };
-            qty = cap;
-        }
+        const sized = limitDecisionSelected({
+            qty, cap, resizeDown: card.resizeDown, minRetainedPct: card.minRetainedPct,
+            lossCents: 0n, reportedLossCents: 0n, lossCapCents: cents(card.maxDailyLossUsd),
+            buyingCents: 100000000000n, orderCostCents: 0n,
+            exposureCents: 0n, addedExposureCents: 0n, exposureCapCents: cents(card.maxExposureUsd),
+        });
+        if (sized.outcome !== 'ALLOW')
+            return { outcome: sized.outcome, reason: sized.reason };
+        qty = sized.qty;
         if (this.duplicateOf(this.store.db.prepare('SELECT * FROM gate_entries WHERE account_id=? AND created_at>=?').all(accountId, this.now() - 3600_000), intent, qty, card, automationId))
             return { outcome: 'HOLD', reason: 'DUPLICATE_ORDER_SUSPECTED' };
         const preflight = this.preflight(accountId, agent, intent, card);
@@ -401,12 +402,18 @@ export class OrderGate {
                 const held = positions.find(p => p.symbol === intent.symbol && p.qty > 0);
                 if (held) {
                     const lots = this.store.db.prepare('SELECT filled_qty,rule_id FROM gate_entries WHERE account_id=? AND symbol=?').all(accountId, intent.symbol);
-                    const owned = lots.reduce((sum, lot) => sum + Math.max(0, Number(lot.filled_qty) - this.store.getState(String(lot.rule_id)).soldQty), 0);
+                    const owned = lots.reduce((sum, lot) => sum + Math.max(0, Number(lot['filled_qty']) - this.store.getState(String(lot['rule_id'])).soldQty), 0);
                     if (held.side !== 'long' || Math.abs(owned - held.qty) > 1e-9)
                         throw new Error('EXISTING_POSITION_REQUIRES_OWNERSHIP_REVIEW');
                 }
-                if (!costWithinBuyingPower(buyingPower, intent.limitPrice, qty))
-                    throw new Error('BUYING_POWER');
+                const buying = limitDecisionSelected({
+                    qty, cap: qty, resizeDown: false, minRetainedPct: 0,
+                    lossCents: 0n, reportedLossCents: 0n, lossCapCents: 1n,
+                    buyingCents: Number.isFinite(buyingPower) && buyingPower >= 0 ? buyingPowerCents(buyingPower) : -1n, orderCostCents: cents(intent.limitPrice) * BigInt(qty),
+                    exposureCents: 0n, addedExposureCents: 0n, exposureCapCents: 1n,
+                });
+                if (buying.outcome !== 'ALLOW')
+                    throw new Error(buying.reason);
                 for (const p of positions)
                     if (p.avgEntryPrice == null || p.currentPrice == null || !Number.isFinite(p.qty) || p.qty < 0 || !Number.isFinite(p.currentPrice) || !Number.isFinite(p.avgEntryPrice) || !quotes[p.symbol] || !('ref' in referencePrice(quotes[p.symbol], this.now(), this.params)))
                         throw new Error('EXPOSURE_UNKNOWN');
@@ -423,30 +430,30 @@ export class OrderGate {
                     if (!('ref' in referencePrice(quote, this.now(), this.params)))
                         throw new Error('QUOTE_STALE_AT_SEND');
                     const entries = this.store.db.prepare('SELECT * FROM gate_entries WHERE account_id=?').all(accountId);
-                    const states = this.store.getStates(entries.map(entry => String(entry.rule_id)));
+                    const states = this.store.getStates(entries.map(entry => String(entry['rule_id'])));
                     const sellsByRule = this.store.sellsByRule(accountId);
-                    if (entries.some(e => e.agent === agent && e.event_id === intent.eventId))
+                    if (entries.some(e => e['agent'] === agent && e['event_id'] === intent.eventId))
                         throw new Error('EVENT_ALREADY_ALLOCATED');
-                    if (entries.some(e => ['submitting', 'open', 'unknown'].includes(String(e.status))))
+                    if (entries.some(e => ['submitting', 'open', 'unknown'].includes(String(e['status']))))
                         throw new Error('PRIOR_SUBMISSION_UNRESOLVED');
                     if (this.duplicateOf(entries, intent, qty, card, automationId, states))
                         throw new Error('DUPLICATE_ORDER_SUSPECTED');
                     const today = etParts(this.now()).date;
-                    if (entries.filter(e => e.day === today).length >= card.maxEntriesPerDay)
+                    if (entries.filter(e => e['day'] === today).length >= card.maxEntriesPerDay)
                         throw new Error('DAILY_ENTRY_CAP');
-                    if (entries.filter(e => e.day === today && e.symbol === intent.symbol).length >= card.maxEntriesPerSymbol)
+                    if (entries.filter(e => e['day'] === today && e['symbol'] === intent.symbol).length >= card.maxEntriesPerSymbol)
                         throw new Error('SYMBOL_ENTRY_CAP');
                     let realizedLoss = 0n;
                     for (const entry of entries) {
-                        const st = states.get(String(entry.rule_id)) ?? this.store.getState(String(entry.rule_id));
-                        const sells = sellsByRule.get(String(entry.rule_id)) ?? [];
+                        const st = states.get(String(entry['rule_id'])) ?? this.store.getState(String(entry['rule_id']));
+                        const sells = sellsByRule.get(String(entry['rule_id'])) ?? [];
                         for (const sell of sells)
                             if (sell.filledQty > 0 && etParts(sell.updatedAt).date === today) {
-                                if (entry.fill_price == null || sell.filledAvgPrice == null)
+                                if (entry['fill_price'] == null || sell.filledAvgPrice == null)
                                     throw new Error('LOSS_STATE_UNKNOWN');
-                                realizedLoss += adverseLossCents(Number(entry.fill_price), sell.filledAvgPrice, sell.filledQty);
+                                realizedLoss += adverseLossCents(Number(entry['fill_price']), sell.filledAvgPrice, sell.filledQty);
                             }
-                        if (st.soldQty > Number(entry.filled_qty))
+                        if (st.soldQty > Number(entry['filled_qty']))
                             throw new Error('OWNERSHIP_MISMATCH');
                     }
                     let unrealizedLoss = 0n;
@@ -456,17 +463,21 @@ export class OrderGate {
                         unrealizedLoss += adverseLossCents(p.avgEntryPrice, p.currentPrice, p.qty);
                     }
                     const lossCap = cents(card.maxDailyLossUsd);
-                    if (realizedLoss + unrealizedLoss >= lossCap || reportedLossCents(dailyLoss) >= lossCap)
-                        throw new Error('LOSS_LIMIT');
                     const snapshotExposure = positions.reduce((sum, p) => sum + cents(p.currentPrice ?? Number.NaN) * BigInt(Math.ceil(p.qty)), 0n);
                     const allocatedExposure = entries.reduce((sum, e) => {
-                        const acquired = Math.max(0, Number(e.filled_qty) - (states.get(String(e.rule_id))?.soldQty ?? 0));
-                        const original = JSON.parse(String(e.intent));
+                        const acquired = Math.max(0, Number(e['filled_qty']) - (states.get(String(e['rule_id']))?.soldQty ?? 0));
+                        const original = JSON.parse(String(e['intent']));
                         return sum + cents(original.limitPrice) * BigInt(Math.ceil(acquired));
                     }, 0n);
                     const exposure = snapshotExposure > allocatedExposure ? snapshotExposure : allocatedExposure;
-                    if (exposure + cents(intent.limitPrice) * BigInt(qty) > cents(card.maxExposureUsd))
-                        throw new Error('EXPOSURE_LIMIT');
+                    const risk = limitDecisionSelected({
+                        qty, cap: qty, resizeDown: false, minRetainedPct: 0,
+                        lossCents: realizedLoss + unrealizedLoss, reportedLossCents: reportedLossCents(dailyLoss), lossCapCents: lossCap,
+                        buyingCents: 1n, orderCostCents: 0n,
+                        exposureCents: exposure, addedExposureCents: cents(intent.limitPrice) * BigInt(qty), exposureCapCents: cents(card.maxExposureUsd),
+                    });
+                    if (risk.outcome !== 'ALLOW')
+                        throw new Error(risk.reason);
                     const child = this.store.createRule(accountId, { symbol: intent.symbol, qty, softLine: intent.softLine, hardFloor: intent.stopPrice, floorMin: intent.floorMin,
                         sessions: card.protectionSessions, expiresInDays: card.protectionExpiresInDays ?? 90, preset: null, sourceText: `Gate ${intent.mandateId} event ${intent.eventId}` }, this.now(), true);
                     ruleId = child.id;
@@ -510,12 +521,12 @@ export class OrderGate {
             }
             const row = this.store.db.prepare('SELECT status FROM gate_entries WHERE client_id=?').get(clientId);
             try {
-                this.audit(accountId, 'gate_entry_result', { clientId: clientId, originalQty, qty, status: row.status, request });
+                this.audit(accountId, 'gate_entry_result', { clientId: clientId, originalQty, qty, status: row['status'], request });
             }
             catch (e) {
                 console.error('gate_entry_result audit append failed', e.message);
             }
-            return { outcome: row.status === 'filled' ? (qty < originalQty ? 'REPAIR' : 'PASS') : 'HOLD', reason: String(row.status), status: String(row.status), clientOrderId: clientId, ruleId: ruleId, qty };
+            return { outcome: row['status'] === 'filled' ? (qty < originalQty ? 'REPAIR' : 'PASS') : 'HOLD', reason: String(row['status']), status: String(row['status']), clientOrderId: clientId, ruleId: ruleId, qty };
         }
         finally {
             this.store.db.prepare("UPDATE gate_preflights SET status='done' WHERE id=?").run(preflight.id);
@@ -526,14 +537,14 @@ export class OrderGate {
             const row = this.store.db.prepare('SELECT * FROM gate_entries WHERE client_id=? AND account_id=?').get(clientId, accountId);
             if (!row)
                 return;
-            if (order.clientOrderId !== clientId || order.symbol !== row.symbol || order.side !== 'buy' || order.qty !== Number(row.qty) ||
-                !Number.isFinite(order.filledQty) || order.filledQty < Number(row.filled_qty) || order.filledQty > Number(row.qty) ||
+            if (order.clientOrderId !== clientId || order.symbol !== row['symbol'] || order.side !== 'buy' || order.qty !== Number(row['qty']) ||
+                !Number.isFinite(order.filledQty) || order.filledQty < Number(row['filled_qty']) || order.filledQty > Number(row['qty']) ||
                 (order.filledQty > 0 && (!Number.isFinite(order.filledAvgPrice) || order.filledAvgPrice <= 0)))
                 throw new Error('BROKER_ENTRY_IDENTITY_OR_FILL_MISMATCH');
             this.store.db.prepare('UPDATE gate_entries SET status=?,filled_qty=?,fill_price=? WHERE client_id=?').run(order.status, order.filledQty, order.filledAvgPrice, clientId);
-            const rule = this.store.getRule(String(row.rule_id));
+            const rule = this.store.getRule(String(row['rule_id']));
             if (order.filledQty > 0 && rule.status === 'pending')
-                this.store.signMandate(accountId, rule.id, rule.cardHash, `signed-gate:${row.mandate_id}`, this.now());
+                this.store.signMandate(accountId, rule.id, rule.cardHash, `signed-gate:${row['mandate_id']}`, this.now());
             if (order.filledQty === 0 && ['canceled', 'rejected', 'expired'].includes(order.status))
                 this.store.endRule(rule.id, 'killed', 'entry ended without fill', this.now());
             if (order.filledQty > 0 && order.filledQty < order.qty) {
@@ -551,7 +562,7 @@ export class OrderGate {
         if (!row)
             return undefined;
         const sold = this.store.getState(ruleId).soldQty, request = this.store.db.prepare('SELECT target_sold,requested_at FROM gate_exit_requests WHERE rule_id=?').get(ruleId);
-        return { remaining: Math.max(0, Number(row.filled_qty) - sold), pending: ['submitting', 'open', 'unknown'].includes(String(row.status)), requestedRemaining: request ? Math.max(0, Number(request.target_sold) - sold) : undefined, requestedAt: request ? Number(request.requested_at) : undefined };
+        return { remaining: Math.max(0, Number(row['filled_qty']) - sold), pending: ['submitting', 'open', 'unknown'].includes(String(row['status'])), requestedRemaining: request ? Math.max(0, Number(request['target_sold']) - sold) : undefined, requestedAt: request ? Number(request['requested_at']) : undefined };
     }
     finishReduction(ruleId) { this.store.db.prepare("UPDATE gate_exit_requests SET source='completed' WHERE rule_id=?").run(ruleId); }
     async reconcile(accountId) {
@@ -561,33 +572,33 @@ export class OrderGate {
         const rows = this.store.db.prepare("SELECT client_id FROM gate_entries WHERE account_id=? AND status IN ('submitting','unknown','open')").all(accountId);
         for (const row of rows) {
             try {
-                const order = await broker.getOrderByClientId(String(row.client_id));
+                const order = await broker.getOrderByClientId(String(row['client_id']));
                 if (order)
-                    this.observe(accountId, String(row.client_id), order);
+                    this.observe(accountId, String(row['client_id']), order);
             }
             catch (e) {
-                this.audit(accountId, 'gate_reconcile_unknown', { clientId: row.client_id, error: e.message });
+                this.audit(accountId, 'gate_reconcile_unknown', { clientId: row['client_id'], error: e.message });
             }
         }
     }
     requestOwnedExit(accountId, agent, clientId, qty, source = 'agent') {
         const row = this.store.db.prepare('SELECT * FROM gate_entries WHERE client_id=? AND account_id=? AND agent=?').get(clientId, accountId, agent);
-        if (!row || row.status !== 'filled' || Number(row.filled_qty) <= 0)
+        if (!row || row['status'] !== 'filled' || Number(row['filled_qty']) <= 0)
             throw new Error('NO_CONFIRMED_OWNED_ENTRY');
         if (agent.startsWith('key_') && !this.store.apiKeyActive(agent) && !source.startsWith('copy:'))
             throw new Error('AGENT_REVOKED');
-        const rule = this.store.getRule(String(row.rule_id));
+        const rule = this.store.getRule(String(row['rule_id']));
         if (!rule || rule.status !== 'active')
             throw new Error('NO_ACTIVE_OWNED_PROTECTION');
         const state = this.store.getState(rule.id);
-        const remaining = Number(row.filled_qty) - state.soldQty;
+        const remaining = Number(row['filled_qty']) - state.soldQty;
         if (qty !== undefined && (!Number.isSafeInteger(qty) || qty <= 0 || qty > remaining))
             throw new Error('REDUCTION_EXCEEDS_CONFIRMED_OWNERSHIP');
         if (!(remaining > 0))
             throw new Error('NO_REMAINING_OWNED_SHARES');
         const prior = this.store.db.prepare('SELECT target_sold,requested_at FROM gate_exit_requests WHERE rule_id=?').get(rule.id);
-        const unfinished = !!prior && Number(prior.target_sold) > state.soldQty, requestedAt = unfinished ? Number(prior.requested_at) : this.now();
-        this.store.db.prepare('INSERT OR REPLACE INTO gate_exit_requests(rule_id,target_sold,requested_at,source) VALUES(?,?,?,?)').run(rule.id, Math.max(Number(prior?.target_sold ?? 0), state.soldQty + (qty ?? remaining)), requestedAt, source);
+        const unfinished = !!prior && Number(prior['target_sold']) > state.soldQty, requestedAt = unfinished ? Number(prior['requested_at']) : this.now();
+        this.store.db.prepare('INSERT OR REPLACE INTO gate_exit_requests(rule_id,target_sold,requested_at,source) VALUES(?,?,?,?)').run(rule.id, Math.max(Number(prior?.['target_sold'] ?? 0), state.soldQty + (qty ?? remaining)), requestedAt, source);
         this.store.saveState({ ...state, selling: state.selling ?? 'user', sellingSince: unfinished || (state.selling && state.selling !== 'user') ? state.sellingSince ?? requestedAt : requestedAt });
         this.audit(accountId, 'gate_owned_exit_requested', { clientId, ruleId: rule.id, agent });
         return { requested: true, ruleId: rule.id, status: 'waiting_for_valid_quote_and_signed_price_floor' };

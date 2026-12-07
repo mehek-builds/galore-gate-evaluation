@@ -39,9 +39,9 @@ export interface AppOptions {
 
 export function createApp(opts: AppOptions = {}): App {
   const env = opts.env ?? process.env;
-  const store = new Store(opts.dbPath ?? env.NIGHT_STOP_DB ?? ':memory:');
+  const store = new Store(opts.dbPath ?? env['NIGHT_STOP_DB'] ?? ':memory:');
   const params = opts.params ?? paramsFromEnv(env);
-  const box = env.NIGHT_STOP_MASTER_KEY ? new SecretBox(env.NIGHT_STOP_MASTER_KEY) : undefined;
+  const box = env['NIGHT_STOP_MASTER_KEY'] ? new SecretBox(env['NIGHT_STOP_MASTER_KEY']) : undefined;
   const overrides = new Map<string, Broker>();
   const cache = new Map<string, { sealed: string; broker: Broker }>();
 
@@ -56,8 +56,8 @@ export function createApp(opts: AppOptions = {}): App {
     const broker = new AlpacaBroker({
       mode: acct.brokerMode,
       auth,
-      overnightFeed: env.ALPACA_OVERNIGHT_FEED === 'boats' ? 'boats' : 'overnight',
-      dayFeed: env.ALPACA_DAY_FEED === 'sip' ? 'sip' : 'iex',
+      overnightFeed: env['ALPACA_OVERNIGHT_FEED'] === 'boats' ? 'boats' : 'overnight',
+      dayFeed: env['ALPACA_DAY_FEED'] === 'sip' ? 'sip' : 'iex',
     });
     cache.set(accountId, { sealed: acct.brokerAuth, broker });
     return broker;
@@ -72,7 +72,7 @@ export function createApp(opts: AppOptions = {}): App {
     entryAllocationForRule:(account,rule)=>gate.entryAllocationForRule(account,rule),
     finishReduction:rule=>gate.finishReduction(rule),
     onStart:()=>lifecycle.startDeliveryWorker(),onStop:()=>lifecycle.stopDeliveryWorker(),
-    store, brokerFor, params, now: opts.now, notifier: opts.notifier ?? notifierFromEnv(env), log: opts.log, holder: env.NIGHT_STOP_MONITOR_ID, beforeAccount: async id => {await lifecycle.connection(id);await gate.reconcile(id);},afterAccount:async id=>{await lifecycle.exits(id);await copies.tick(id);await automations.tick(id);},
+    store, brokerFor, params, now: opts.now, notifier: opts.notifier ?? notifierFromEnv(env), log: opts.log, holder: env['NIGHT_STOP_MONITOR_ID'], beforeAccount: async id => {await lifecycle.connection(id);await gate.reconcile(id);},afterAccount:async id=>{await lifecycle.exits(id);await copies.tick(id);await automations.tick(id);},
   });
   return { store, runner, gate, reviews, automations,lifecycle,copies, params, brokerFor, box, overrides, now: opts.now ?? Date.now };
 }
@@ -80,21 +80,21 @@ export function createApp(opts: AppOptions = {}): App {
 /** Local mode: a single account whose broker comes from ALPACA_* env vars. */
 export function localAccount(app: App, env: NodeJS.ProcessEnv = process.env): string {
   const existing = app.store.getSetting('local_account');
-  const id = existing && app.store.getAccount(existing) ? existing : app.store.createAccount({ name: 'local', email: env.NIGHT_STOP_EMAIL ?? null, phone: env.NIGHT_STOP_PHONE ?? null }).id;
+  const id = existing && app.store.getAccount(existing) ? existing : app.store.createAccount({ name: 'local', email: env['NIGHT_STOP_EMAIL'] ?? null, phone: env['NIGHT_STOP_PHONE'] ?? null }).id;
   app.store.setSetting('local_account', id);
-  if (env.ALPACA_KEY_ID && env.ALPACA_SECRET_KEY) {
-    const mode = env.ALPACA_PAPER === '0' ? 'live' : 'paper';
+  if (env['ALPACA_KEY_ID'] && env['ALPACA_SECRET_KEY']) {
+    const mode = env['ALPACA_PAPER'] === '0' ? 'live' : 'paper';
     // Record the mode (and a fingerprint of the key id) so switching paper/live or accounts ends old mandates.
-    const fp = `local:${mode}:${sha256(env.ALPACA_KEY_ID)}`;
+    const fp = `local:${mode}:${sha256(env['ALPACA_KEY_ID'])}`;
     const acct = app.store.getAccount(id)!;
     if (acct.brokerMode !== mode || acct.brokerAuth !== fp) app.store.setBroker(id, mode, fp);
     app.overrides.set(
       id,
       new AlpacaBroker({
         mode,
-        auth: { type: 'keys', keyId: env.ALPACA_KEY_ID, secretKey: env.ALPACA_SECRET_KEY },
-        overnightFeed: env.ALPACA_OVERNIGHT_FEED === 'boats' ? 'boats' : 'overnight',
-        dayFeed: env.ALPACA_DAY_FEED === 'sip' ? 'sip' : 'iex',
+        auth: { type: 'keys', keyId: env['ALPACA_KEY_ID'], secretKey: env['ALPACA_SECRET_KEY'] },
+        overnightFeed: env['ALPACA_OVERNIGHT_FEED'] === 'boats' ? 'boats' : 'overnight',
+        dayFeed: env['ALPACA_DAY_FEED'] === 'sip' ? 'sip' : 'iex',
       }),
     );
   }

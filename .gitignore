@@ -1,4 +1,5 @@
 node_modules/
+crates/gate-core/target/
 .gate-evaluation/
 evaluation-results/
 *.sqlite

@@ -13,7 +13,7 @@ const json = {};
 
 export async function exportContract(client: Client, outputDirectory: string) {
   const catalog = await client.listTools();
-  const permissions = ((catalog.tools.find(tool => tool.name === 'draft_order_mandate')!.inputSchema.properties as Record<string, Schema>).permissions)!;
+  const permissions = ((catalog.tools.find(tool => tool.name === 'draft_order_mandate')!.inputSchema.properties as Record<string, Schema>)['permissions'])!;
   const result = object({ outcome: { enum: ['BLOCK','HOLD','PASS','REPAIR'] }, reason: string,
     clientOrderId: string, status: string, ruleId: string, qty: number }, ['outcome','reason']);
   const gateStatus = object({
