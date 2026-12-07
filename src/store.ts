@@ -257,7 +257,7 @@ export class Store {
   }
 
   private accountTails = new Map<string, Promise<void>>();
-  private heldAccounts = new AsyncLocalStorage<ReadonlySet<string>>();
+  private heldAccounts = new AsyncLocalStorage<ReadonlyMap<string, { active: boolean }>>();
   /** How long a caller waits for another caller's hold on the same account before failing with ACCOUNT_LOCK_TIMEOUT. */
   lockWaitMs = DEFAULT_ACCOUNT_LOCK_WAIT_MS;
 
@@ -270,15 +270,16 @@ export class Store {
    */
   withAccount<T>(accountId: string, fn: () => T | Promise<T>, waitMs = this.lockWaitMs): Promise<T> {
     const held = this.heldAccounts.getStore();
-    if (held?.has(accountId)) return settle(fn);
+    if (held?.get(accountId)?.active) return settle(fn);
     const prev = this.accountTails.get(accountId);
     let release = () => {};
     const mine = new Promise<void>((resolve) => { release = resolve; });
     const tail = prev ? prev.then(() => mine) : mine;
     this.accountTails.set(accountId, tail);
     void tail.then(() => { if (this.accountTails.get(accountId) === tail) this.accountTails.delete(accountId); });
-    const frame = new Set(held ?? []).add(accountId);
-    const run = () => settle(() => this.heldAccounts.run(frame, fn)).finally(release);
+    const hold = { active: true };
+    const frame = new Map(held ?? []).set(accountId, hold);
+    const run = () => settle(() => this.heldAccounts.run(frame, fn)).finally(() => { hold.active = false; release(); });
     if (!prev) return run();
     return new Promise<T>((resolve, reject) => {
       let expired = false;

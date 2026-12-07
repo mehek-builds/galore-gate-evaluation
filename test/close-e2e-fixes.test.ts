@@ -6,7 +6,7 @@ import { createApp, localAccount } from '../src/app.js';
 import { PaperBroker } from '../src/broker/paper.js';
 import { DEFAULT_PARAMS } from '../src/config.js';
 import { startEvaluation } from '../src/evaluation/runtime.js';
-import type { GateMandateInput } from '../src/gate.js';
+import { MAX_REFUSAL_AUDITS_PER_MINUTE, type GateMandateInput } from '../src/gate.js';
 import { createHttpServer, MCP_CONTRACT_HEADER, REQUIRE_CONTRACT_ENV, requireContractVersionFrom } from '../src/http.js';
 import { SimClock } from '../src/sim.js';
 import { ACCOUNT_LOCK_TIMEOUT, Store } from '../src/store.js';
@@ -124,6 +124,26 @@ describe('account lock: per-account frame and a wait deadline', () => {
     store.close();
   });
 
+  it('work started inside a hold cannot reuse that hold after it ends', async () => {
+    const store = new Store(':memory:');
+    const later = latch();
+    let laterCall: Promise<void> | undefined;
+    let ranLater = false;
+    await store.withAccount('A', () => {
+      laterCall = later.done.then(() => store.withAccount('A', () => { ranLater = true; }, 5_000));
+    });
+    const hold = latch();
+    const other = store.withAccount('A', () => hold.done);
+    later.open();
+    await tick();
+    expect(ranLater).toBe(false);
+    hold.open();
+    await other;
+    await laterCall;
+    expect(ranLater).toBe(true);
+    store.close();
+  });
+
   it('an uncontended hold starts before withAccount returns', () => {
     const store = new Store(':memory:');
     let ran = false;
@@ -144,6 +164,8 @@ describe('account lock: per-account frame and a wait deadline', () => {
     expect(revoked).toMatchObject({ status: 'revoked', sendInFlight: true });
     const row = t.app.store.db.prepare('SELECT status, halted FROM gate_mandates WHERE id=?').get(t.draft.mandateId);
     expect(row).toMatchObject({ status: 'revoked', halted: 1 });
+    const restricted = t.app.store.audit({ accountId: t.account.id }).filter(r => r.kind === 'gate_restricted_while_send_in_flight');
+    expect(restricted).toHaveLength(2);
     held.finish();
     expect((await first).outcome).toBe('PASS');
     const next = await t.app.gate.submit(t.account.id, 'agent-A', { ...t.intent, eventId: 'fix-2', symbol: 'MSFT' });
@@ -277,6 +299,23 @@ describe('EVIDENCE_NOT_RECORDED on every sent outcome', () => {
     held.finish();
     expect(await first).toMatchObject({ outcome: 'HOLD', reason: 'EVIDENCE_NOT_RECORDED', status: 'filled' });
     expect(buys(t.broker)).toHaveLength(1);
+    t.app.store.close();
+  });
+
+  it('a sent outcome is recorded even when the refusal budget is used up', async () => {
+    const t = setup();
+    for (let n = 0; n < MAX_REFUSAL_AUDITS_PER_MINUTE; n++) await t.app.gate.submit(t.account.id, 'agent-A', {});
+    t.broker.submitLimitBuy = async () => { throw Object.assign(new Error('rejected'), { status: 422 }); };
+    t.app.store.endRule = () => { throw new Error('disk full'); };
+    const prepare = t.app.store.db.prepare.bind(t.app.store.db);
+    t.app.store.db.prepare = ((sql: string) => sql.startsWith('SELECT client_id,status,rule_id,qty') ? { get: () => undefined } : prepare(sql)) as typeof t.app.store.db.prepare;
+    const done = await t.app.gate.submit(t.account.id, 'agent-A', t.intent);
+    t.app.store.db.prepare = prepare;
+    expect(done).toMatchObject({ outcome: 'HOLD', reason: 'GATE_INTERNAL_ERROR' });
+    expect(done.clientOrderId).toBeUndefined();
+    const decisions = t.app.store.audit({ accountId: t.account.id }).filter(r => r.kind === 'gate_order_decision');
+    expect(decisions).toHaveLength(MAX_REFUSAL_AUDITS_PER_MINUTE + 1);
+    expect(decisions.some(r => r.data['reason'] === 'GATE_INTERNAL_ERROR')).toBe(true);
     t.app.store.close();
   });
 
