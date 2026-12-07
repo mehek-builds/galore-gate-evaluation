@@ -142,7 +142,7 @@ export function createHttpServer(app, opts = {}) {
         }
         else if (!MCP_CONTRACT_VERSIONS.includes(version)) {
             mcpContractMetrics.rejected++;
-            return send(res, 400, { jsonrpc: '2.0', error: { code: -32000, message: `Unsupported contract version ${version}. This gate accepts ${MCP_CONTRACT_VERSIONS.join(' and ')}. Omit ${MCP_CONTRACT_HEADER} only during the transition.` }, id: null });
+            return send(res, 400, { jsonrpc: '2.0', error: { code: -32000, message: `Unsupported contract version ${version}. This gate accepts ${MCP_CONTRACT_VERSIONS.join(' and ')}.${requireContract ? '' : ` Omit ${MCP_CONTRACT_HEADER} only during the transition.`}` }, id: null });
         }
         else
             mcpContractMetrics.matched++;

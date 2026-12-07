@@ -160,7 +160,7 @@ export function createHttpServer(app: App, opts: HttpOptions = {}): Server {
       console.warn(`mcp request omitted ${MCP_CONTRACT_HEADER}; accepting during transition`);
     } else if (!(MCP_CONTRACT_VERSIONS as readonly string[]).includes(version)) {
       mcpContractMetrics.rejected++;
-      return send(res, 400, { jsonrpc: '2.0', error: { code: -32000, message: `Unsupported contract version ${version}. This gate accepts ${MCP_CONTRACT_VERSIONS.join(' and ')}. Omit ${MCP_CONTRACT_HEADER} only during the transition.` }, id: null });
+      return send(res, 400, { jsonrpc: '2.0', error: { code: -32000, message: `Unsupported contract version ${version}. This gate accepts ${MCP_CONTRACT_VERSIONS.join(' and ')}.${requireContract ? '' : ` Omit ${MCP_CONTRACT_HEADER} only during the transition.`}` }, id: null });
     } else mcpContractMetrics.matched++;
     const key = [who.accountId, who.actor, who.actorKind ?? 'agent', who.connectHint ?? '', (opts.allowedTools ?? []).join(','), opts.serverInfo?.name ?? '', opts.serverInfo?.version ?? ''].join('\0');
     let lane = lanes.get(key);
