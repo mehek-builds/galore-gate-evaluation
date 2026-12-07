@@ -8,7 +8,6 @@ export function newId(prefix: string, bytes = 9): string {
   return `${prefix}_${randomBytes(bytes).toString('base64url')}`;
 }
 
-/** API keys look like ns_live_<43 chars>. Only the SHA-256 is stored. */
 export function newApiKey(): { key: string; prefix: string; hash: string } {
   const key = `ns_live_${randomBytes(32).toString('base64url')}`;
   return { key, prefix: key.slice(0, 14), hash: sha256(key) };
@@ -18,18 +17,10 @@ export function looksLikeApiKey(s: string): boolean {
   return /^ns_live_[A-Za-z0-9_-]{43}$/.test(s);
 }
 
-/** Constant-time string compare (hashes first so lengths never leak). */
 export function safeEqualStr(a: string, b: string): boolean {
   return timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest());
 }
 
-export function safeEqualHex(a: string, b: string): boolean {
-  const ab = Buffer.from(a, 'hex');
-  const bb = Buffer.from(b, 'hex');
-  return ab.length === bb.length && timingSafeEqual(ab, bb);
-}
-
-/** Canonical JSON: sorted keys, so the same card always hashes the same. */
 export function canonicalJson(v: unknown): string {
   if (v === null || typeof v !== 'object') return JSON.stringify(v);
   if (Array.isArray(v)) return `[${v.map(canonicalJson).join(',')}]`;
@@ -41,7 +32,6 @@ export function canonicalJson(v: unknown): string {
     .join(',')}}`;
 }
 
-/** AES-256-GCM for broker credentials at rest. Master key: 32 bytes, hex or base64. */
 export class SecretBox {
   private readonly key: Buffer;
   constructor(masterKey: string) {

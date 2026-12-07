@@ -1,6 +1,5 @@
 import { pctChange } from './price.js';
 import { isTradable } from './sessions.js';
-/** Usable quote check. Returns the reference price (mid, or bid when there is no ask) or why not. */
 export function referencePrice(quote, now, params) {
     if (!quote)
         return { reason: 'no quote' };
@@ -20,7 +19,6 @@ export function referencePrice(quote, now, params) {
     const ref = quote.ask > 0 ? quote.bid / 2 + quote.ask / 2 : quote.bid;
     return { ref };
 }
-/** A broad move: any index fresh and down at least indexDropPct since its regular close. */
 export function indexConfirms(input) {
     for (const q of input.indexQuotes) {
         const close = input.indexRefCloses[q.symbol];
@@ -35,15 +33,6 @@ export function indexConfirms(input) {
     }
     return null;
 }
-/**
- * The overnight decision. Pure: same input, same output.
- * - Below the hard floor: start a careful sale, no confirmation (the ladder adds the start delay,
- *   participation cap and slice pauses).
- * - Below the soft line: sell only after it holds for the hold window AND an index move or a
- *   longer stock-specific hold confirms it. A headline can only make it wait longer.
- * - Otherwise keep watching; the floor stays live.
- * Once a sale starts it continues for the rest of the protected session; leaving protected hours ends it.
- */
 export function evaluate(input) {
     const { rule, now, session, params } = input;
     const state = { ...input.state };
@@ -53,7 +42,6 @@ export function evaluate(input) {
     if (now >= rule.expiresAt)
         return { decision: { kind: 'expire' }, nextState: state };
     if (!rule.sessions.some(s => s === session)) {
-        // Leaving protected hours ends any sale in progress: the next session starts from a fresh decision.
         state.softBreachSince = null;
         state.selling = null;
         state.sellingSince = null;
@@ -69,8 +57,6 @@ export function evaluate(input) {
         return { decision: { kind: 'continue_selling', trigger: state.selling }, nextState: state };
     const rp = referencePrice(input.quote, now, params);
     if (!('ref' in rp)) {
-        // A data gap breaks the hold: the soft-line hold must be observed on fresh quotes the whole way.
-        // (The hard floor needs no hold, so it is unaffected.)
         state.softBreachSince = null;
         return { decision: { kind: 'no_data', reason: rp.reason }, nextState: state };
     }
@@ -79,8 +65,6 @@ export function evaluate(input) {
         state.softBreachSince = null;
         return { decision: { kind: 'no_data', reason: 'quote instrument does not match the rule' }, nextState: state };
     }
-    // An unobserved monitor interval cannot establish a continuous soft breach.
-    // Persisted timestamps also survive a process restart.
     if (state.lastObservedAt !== undefined && (state.lastObservedAt === null || now - state.lastObservedAt > params.quoteFreshnessMs || now < state.lastObservedAt))
         state.softBreachSince = null;
     state.lastObservedAt = now;
@@ -99,7 +83,6 @@ export function evaluate(input) {
         if (held >= params.holdWindowMs) {
             let confirm;
             if (input.newsHold) {
-                // A headline says wait: no index shortcut, and the stock-specific hold is extended.
                 confirm = held >= params.stockSpecificHoldMs + params.newsHoldExtraMs ? `drop held ${Math.floor(held / 60_000)} minutes despite a headline that said wait` : null;
             }
             else {

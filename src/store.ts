@@ -7,12 +7,12 @@ export interface Account {
   id: string;
   name: string;
   brokerMode: 'paper' | 'live' | 'sim' | null;
-  brokerAuth: string | null; // sealed
+  brokerAuth: string | null; 
   email: string | null;
   phone: string | null;
   tz: string;
   createdAt: number;
-  /** The member let their AI confirm protections on its own. Off by default; only the member can turn it on. */
+  
   agentSelfConfirm: boolean;
   deletedAt: number | null;
 }
@@ -36,7 +36,7 @@ export interface OrderRow {
   symbol: string;
   qty: number;
   limitPrice: number;
-  status: 'submitting' | 'open' | 'filled' | 'canceled' | 'rejected' | 'expired' | 'failed';
+  status: 'submitting' | 'open' | 'filled' | 'canceled' | 'rejected' | 'expired' | 'failed' | 'unknown';
   filledQty: number;
   filledAvgPrice: number | null;
   trigger: SellTrigger;
@@ -92,6 +92,7 @@ CREATE TABLE IF NOT EXISTS orders (
   created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS orders_rule ON orders(rule_id, status);
+CREATE INDEX IF NOT EXISTS orders_account ON orders(account_id, created_at);
 CREATE TABLE IF NOT EXISTS audit (
   seq INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, account_id TEXT, rule_id TEXT,
   kind TEXT NOT NULL, data TEXT NOT NULL, prev_hash TEXT NOT NULL, hash TEXT NOT NULL
@@ -156,7 +157,18 @@ function toOrderRow(r: Row): OrderRow {
   };
 }
 
-/** What the user signs. Everything Night Stop may act on is in here. */
+function rowToState(ruleId: string, r?: Row): RuleState {
+  return {
+    ruleId,
+    lastObservedAt: r?.last_observed_at == null ? null : Number(r.last_observed_at),
+    softBreachSince: r?.soft_breach_since == null ? null : Number(r.soft_breach_since),
+    selling: (r?.selling as SellTrigger | null) ?? null,
+    sellingSince: r?.selling_since == null ? null : Number(r.selling_since),
+    soldQty: Number(r?.sold_qty ?? 0),
+    orderSeq: Number(r?.order_seq ?? 0),
+  };
+}
+
 export function ruleCard(rule: Pick<Rule, 'symbol' | 'qty' | 'softLine' | 'hardFloor' | 'floorMin' | 'sessions' | 'expiresAt' | 'accountId' | 'broker'>) {
   return {
     account: rule.accountId,
@@ -177,11 +189,21 @@ export class Store {
 
   constructor(path = ':memory:') {
     this.db = new DatabaseSync(path);
+    const cache = new Map<string, ReturnType<DatabaseSync['prepare']>>();
+    const nativePrepare = this.db.prepare.bind(this.db);
+    this.db.prepare = ((sql: string) => {
+      let statement = cache.get(sql);
+      if (!statement) {
+        statement = nativePrepare(sql);
+        cache.set(sql, statement);
+      }
+      return statement;
+    }) as DatabaseSync['prepare'];
     this.db.exec(SCHEMA);
     this.migrate();
   }
 
-  /** Adds columns introduced after a database was first created. Idempotent. */
+  
   private migrate() {
     const cols = (t: string) => new Set((this.db.prepare(`PRAGMA table_info(${t})`).all() as Row[]).map((r) => String(r.name)));
     if (!cols('accounts').has('external_subject')) {
@@ -225,7 +247,7 @@ export class Store {
     }
   }
 
-  // ---------- accounts and keys ----------
+  
   createAccount(a: { name: string; email?: string | null; phone?: string | null; tz?: string; now?: number }): Account {
     const id = newId('acct');
     const now = a.now ?? Date.now();
@@ -256,10 +278,7 @@ export class Store {
     return (this.db.prepare('SELECT id FROM accounts').all() as Row[]).map((r) => String(r.id));
   }
 
-  /**
-   * Connects (or reconnects) a broker. A signed card names the broker it was signed for, so any change
-   * of connection ends every pending and active protection: they must be signed again for the new account.
-   */
+  
   setBroker(accountId: string, mode: Account['brokerMode'], sealedAuth: string | null, now = Date.now()): string[] {
     return this.tx(() => {
       const prev = this.getAccount(accountId);
@@ -283,10 +302,7 @@ export class Store {
     this.appendAudit({ accountId, ruleId: null, kind: on ? 'ai_confirm_on' : 'ai_confirm_off', data: { by }, ts: now });
   }
 
-  /**
-   * Account deletion: protections end, broker credentials and contact details are erased, API keys are revoked.
-   * The audit log is kept (record-keeping); it never contains credentials. The caller cancels open orders first.
-   */
+  
   markDeleted(accountId: string, by: string, now = Date.now()) {
     this.tx(() => {
       for (const r of this.listRules(accountId, ['pending', 'active'])) this.endRule(r.id, 'killed', 'account deleted', now);
@@ -296,7 +312,7 @@ export class Store {
     });
   }
 
-  /** When a rule ended (killed, expired or completed), or null while it is pending or active. */
+  
   endedAt(ruleId: string): number | null {
     const r = this.db.prepare('SELECT ended_at FROM rules WHERE id = ?').get(ruleId) as Row | undefined;
     return r && r.ended_at !== null && r.ended_at !== undefined ? Number(r.ended_at) : null;
@@ -314,10 +330,7 @@ export class Store {
       .run(c.email === undefined ? a.email : c.email, c.phone === undefined ? a.phone : c.phone, c.tz ?? a.tz, accountId);
   }
 
-  /**
-   * Platform accounts (e.g. a Galore member) are keyed by the platform's stable subject, "galore:<id>".
-   * Created on first use; the email, when given, is used for the morning report.
-   */
+  
   accountForSubject(subject: string, opts: { email?: string | null; now?: number } = {}): Account {
     if (!/^[a-z][a-z0-9-]{1,30}:[A-Za-z0-9_.@+-]{1,200}$/.test(subject)) throw new Error('invalid platform subject');
     return this.tx(() => {
@@ -344,7 +357,7 @@ export class Store {
     return { id, key: k.key, prefix: k.prefix };
   }
 
-  /** Resolves a presented key to its account. Revoked and unknown keys return undefined. */
+  
   resolveApiKey(key: string, now = Date.now()): { keyId: string; accountId: string } | undefined {
     const r = this.db.prepare('SELECT id, account_id FROM api_keys WHERE hash = ? AND revoked_at IS NULL').get(sha256(key)) as Row | undefined;
     if (!r) return undefined;
@@ -356,7 +369,7 @@ export class Store {
     return Number(this.db.prepare('UPDATE api_keys SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL').run(now, keyId).changes) > 0;
   }
 
-  // ---------- rules and mandates ----------
+  
   createRule(accountId: string, draft: RuleDraft, now = Date.now(), gateOwnedSibling = false): Rule {
     return this.tx(() => {
       const clash = this.db
@@ -393,7 +406,7 @@ export class Store {
     return statuses ? rules.filter((r) => statuses.includes(r.status)) : rules;
   }
 
-  /** Signs the mandate. The caller must echo the card hash it showed the user. */
+  
   signMandate(accountId: string, ruleId: string, cardHash: string, signedBy: string, now = Date.now()): Mandate {
     return this.tx(() => {
       const rule = this.getRule(ruleId);
@@ -437,15 +450,31 @@ export class Store {
 
   getState(ruleId: string): RuleState {
     const r = this.db.prepare('SELECT * FROM rule_state WHERE rule_id = ?').get(ruleId) as Row | undefined;
-    return {
-      ruleId,
-      lastObservedAt: r?.last_observed_at == null ? null : Number(r.last_observed_at),
-      softBreachSince: r?.soft_breach_since === null || r?.soft_breach_since === undefined ? null : Number(r.soft_breach_since),
-      selling: (r?.selling as SellTrigger | null) ?? null,
-      sellingSince: r?.selling_since === null || r?.selling_since === undefined ? null : Number(r.selling_since),
-      soldQty: Number(r?.sold_qty ?? 0),
-      orderSeq: Number(r?.order_seq ?? 0),
-    };
+    return rowToState(ruleId, r);
+  }
+
+  
+  getStates(ruleIds: readonly string[]): Map<string, RuleState> {
+    const ids = [...new Set(ruleIds)];
+    const out = new Map<string, RuleState>();
+    for (let i = 0; i < ids.length; i += 200) {
+      const chunk = ids.slice(i, i + 200);
+      const rows = this.db.prepare(`SELECT * FROM rule_state WHERE rule_id IN (${chunk.map(() => '?').join(',')})`).all(...chunk) as Row[];
+      for (const row of rows) out.set(String(row.rule_id), rowToState(String(row.rule_id), row));
+    }
+    for (const id of ids) if (!out.has(id)) out.set(id, rowToState(id));
+    return out;
+  }
+
+  
+  sellsByRule(accountId: string): Map<string, OrderRow[]> {
+    const grouped = new Map<string, OrderRow[]>();
+    for (const order of (this.db.prepare('SELECT * FROM orders WHERE account_id = ? ORDER BY created_at').all(accountId) as Row[]).map(toOrderRow)) {
+      const list = grouped.get(order.ruleId);
+      if (list) list.push(order);
+      else grouped.set(order.ruleId, [order]);
+    }
+    return grouped;
   }
 
   saveState(s: RuleState) {
@@ -454,10 +483,7 @@ export class Store {
       .run(s.softBreachSince, s.selling, s.sellingSince ?? null, s.soldQty, s.orderSeq, s.lastObservedAt ?? null, s.ruleId);
   }
 
-  /**
-   * Platform-wide, per symbol: rules in play and how many of them started selling since `since`.
-   * Counts every account, because the circuit breaker (R23) protects the market, not one user.
-   */
+  
   symbolTriggerStats(since: number): Record<string, { rules: number; triggered: number }> {
     const rows = this.db
       .prepare(
@@ -470,11 +496,7 @@ export class Store {
     return Object.fromEntries(rows.map((r) => [String(r.symbol), { rules: Number(r.rules), triggered: Number(r.triggered ?? 0) }]));
   }
 
-  /**
-   * Aggregate trigger bands (R22): per symbol, how many rules and shares are protected and the range
-   * the middle 80% of hard floors sit in, rounded outward to whole dollars. Never an individual level.
-   * Empty until minRules rules are active platform-wide; symbols under minPerSymbol rules are left out.
-   */
+  
   aggregateBands(minRules: number, minPerSymbol: number): { available: boolean; activeRules: number; symbols: { symbol: string; rules: number; sharesProtected: number; wholePositionRules: number; floorBand: [number, number] }[] } {
     const rows = this.db.prepare("SELECT symbol, qty, hard_floor FROM rules WHERE status = 'active'").all() as Row[];
     if (rows.length < minRules) return { available: false, activeRules: rows.length, symbols: [] };
@@ -496,7 +518,7 @@ export class Store {
     return { available: true, activeRules: rows.length, symbols };
   }
 
-  /** Tracks the night's low and last price per rule for the morning report. */
+  
   recordObservation(ruleId: string, nightKey: string, ref: number, ts: number) {
     const r = this.db.prepare('SELECT night_key, night_low FROM rule_state WHERE rule_id = ?').get(ruleId) as Row | undefined;
     if (!r) return;
@@ -513,7 +535,7 @@ export class Store {
     return { nightKey: String(r.night_key), low: Number(r.night_low), lowAt: Number(r.night_low_at), last: Number(r.night_last) };
   }
 
-  // ---------- orders ----------
+  
   insertOrder(o: Omit<OrderRow, 'filledQty' | 'filledAvgPrice' | 'updatedAt' | 'brokerOrderId'>) {
     this.db
       .prepare(
@@ -540,7 +562,7 @@ export class Store {
     return (this.db.prepare('SELECT * FROM orders WHERE rule_id = ? ORDER BY created_at').all(ruleId) as Row[]).map(toOrderRow);
   }
 
-  /** Live orders plus recent failures, which may still have reached the broker. */
+  
   reconcilableOrders(accountId: string, failedSince: number): OrderRow[] {
     return (
       this.db
@@ -555,7 +577,7 @@ export class Store {
     ).map(toOrderRow);
   }
 
-  // ---------- audit ----------
+  
   appendAudit(e: { accountId: string | null; ruleId: string | null; kind: string; data: Record<string, unknown>; ts?: number }): AuditEntry {
     return this.tx(() => this.appendAuditInner(e));
   }
@@ -594,10 +616,10 @@ export class Store {
     return filter.limit ? rows.reverse() : rows;
   }
 
-  /** Recomputes the hash chain. Returns the first broken seq, or null when intact. */
+  
   verifyAuditChain(): number | null {
     let prev = 'genesis';
-    // Streams rows so very large logs verify in constant memory.
+    
     for (const r of this.db.prepare('SELECT * FROM audit ORDER BY seq').iterate() as Iterable<Row>) {
       const h = sha256(`${prev}|${r.ts}|${r.account_id ?? ''}|${r.rule_id ?? ''}|${r.kind}|${r.data}`);
       if (r.prev_hash !== prev || r.hash !== h) return Number(r.seq);
@@ -606,7 +628,7 @@ export class Store {
     return null;
   }
 
-  // ---------- reports, settings, leases ----------
+  
   saveReport(accountId: string, date: string, body: string, now = Date.now()) {
     this.db.prepare('INSERT OR REPLACE INTO reports (account_id, report_date, body, created_at, delivery) VALUES (?, ?, ?, ?, COALESCE((SELECT delivery FROM reports WHERE account_id = ? AND report_date = ?), \'{}\'))').run(accountId, date, body, now, accountId, date);
   }
@@ -635,7 +657,7 @@ export class Store {
     return this.getSetting('platform_halt') === '1';
   }
 
-  /** Lease lock for warm standby: only the holder runs the monitor. */
+  
   acquireLease(name: string, holder: string, ttlMs: number, now = Date.now()): boolean {
     return this.tx(() => {
       const r = this.db.prepare('SELECT holder, expires_at FROM leases WHERE name = ?').get(name) as Row | undefined;

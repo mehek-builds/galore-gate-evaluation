@@ -4,6 +4,7 @@ import { PaperBroker } from '../src/broker/paper.js';
 import { DEFAULT_PARAMS } from '../src/config.js';
 import { SimClock } from '../src/sim.js';
 import { type GateMandateInput } from '../src/gate.js';
+import type { BrokerOrder } from '../src/types.js';
 import { mkdtempSync,rmSync } from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -227,5 +228,29 @@ describe('durable identity, budgets and recovery',()=>{
  it('stale quote after slow lookup blocks the otherwise valid entry',async()=>{
   const t=setup();const real=t.broker.getAsset.bind(t.broker);t.broker.getAsset=async s=>{t.clock.advance(11000);return real(s);};
   expect((await t.submit()).outcome).toBe('HOLD');expect(buys(t.broker)).toHaveLength(0);
+ });
+ it('a short filled sell books the shares, leaves the live book, and halts entries',async()=>{
+  const t=setup();
+  const entry=await t.submit();
+  const ruleId=entry.ruleId!;
+  const clientOrderId=`ns-${ruleId}-1`;
+  const mandateId=t.app.store.getRule(ruleId)!.mandateId!;
+  t.app.store.insertOrder({ clientOrderId, ruleId, mandateId, accountId: t.account.id, symbol: 'AAPL', qty: 5, limitPrice: 99, status: 'open', trigger: 'hard', createdAt: t.clock.now() });
+  t.app.store.saveState({ ...t.app.store.getState(ruleId), soldQty: 0, orderSeq: 1 });
+  const report: BrokerOrder = { id: 'sim-short', clientOrderId, symbol: 'AAPL', side: 'sell', qty: 5, filledQty: 2, filledAvgPrice: 99, limitPrice: 99, status: 'filled', rawStatus: 'filled', submittedAt: t.clock.now() };
+  t.broker.getOrderByClientId=async id=>id===clientOrderId?report:null;
+  t.broker.setQuote('AAPL', 100, 100.02);
+  await t.app.runner.tick();
+  expect(t.app.store.getState(ruleId).soldQty).toBe(2);
+  const stored=t.app.store.getOrder(clientOrderId)!;
+  expect(stored.filledQty).toBe(2);
+  expect(stored.status).toBe('unknown');
+  expect(t.app.store.liveOrders(t.account.id).some(row=>row.clientOrderId===clientOrderId)).toBe(false);
+  expect(sells(t.broker)).toHaveLength(0);
+  const halted=t.app.store.db.prepare("SELECT halted FROM gate_mandates WHERE account_id=? AND status='active'").get(t.account.id) as {halted:number}|undefined;
+  expect(halted?.halted).toBe(1);
+  await t.app.runner.tick();
+  expect(t.app.store.getState(ruleId).soldQty).toBe(2);
+  expect(sells(t.broker)).toHaveLength(0);
  });
 });
